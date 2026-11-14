@@ -24,7 +24,7 @@ export default function DeleteUser() {
             <Heading
                 variant="small"
                 title="Delete account"
-                description="Delete your account and all of its resources"
+                description="A exclusão só é permitida para contas sem histórico operacional."
             />
             <div className="space-y-4 rounded-lg border border-red-100 bg-red-50 p-4 dark:border-red-200/10 dark:bg-red-700/10">
                 <div className="relative space-y-0.5 text-red-600 dark:text-red-100">
@@ -48,10 +48,11 @@ export default function DeleteUser() {
                             Are you sure you want to delete your account?
                         </DialogTitle>
                         <DialogDescription>
-                            Once your account is deleted, all of its resources
-                            and data will also be permanently deleted. Please
-                            enter your password to confirm you would like to
-                            permanently delete your account.
+                            Contas com registros de operação e a conta do último
+                            proprietário não podem ser excluídas. Informe sua
+                            senha para confirmar a exclusão de uma conta sem
+                            histórico. Se a exclusão for recusada, você
+                            continuará conectado.
                         </DialogDescription>
 
                         <Form
