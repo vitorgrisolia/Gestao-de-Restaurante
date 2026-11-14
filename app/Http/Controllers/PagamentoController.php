@@ -12,8 +12,25 @@ class PagamentoController extends Controller
 {
     public function store(StorePagamentoRequest $request, Comanda $comanda, RegistrarPagamento $registrar): RedirectResponse
     {
-        $pagamento = $registrar->handle($comanda, $request->user(), FormaPagamento::from((string) $request->validated('forma_pagamento')), (string) $request->validated('tipo_divisao'), $request->valorCentavos(), $request->itens());
+        $pagamento = $registrar->handle(
+            $comanda,
+            $request->user(),
+            FormaPagamento::from((string) $request->validated('forma_pagamento')),
+            (string) $request->validated('tipo_divisao'),
+            $request->valorCentavos(),
+            $request->itens(),
+            $request->valorRecebidoCentavos(),
+        );
 
-        return $pagamento->comanda->refresh()->ativa ? back()->with('success', 'Pagamento parcial registrado.') : redirect()->route('salao.index')->with('success', 'Pagamento registrado, comanda fechada e mesa liberada.');
+        $comandaAberta = $pagamento->comanda->refresh()->ativa;
+        $mensagem = $comandaAberta
+            ? 'Pagamento parcial registrado.'
+            : 'Pagamento registrado, comanda fechada e mesa liberada.';
+
+        if ($pagamento->troco_centavos > 0) {
+            $mensagem .= ' Troco: R$ '.number_format($pagamento->troco_centavos / 100, 2, ',', '.').'.';
+        }
+
+        return $comandaAberta ? back()->with('success', $mensagem) : redirect()->route('salao.index')->with('success', $mensagem);
     }
 }

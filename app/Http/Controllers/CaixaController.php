@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Actions\AbrirCaixa;
+use App\Actions\CalcularResumoCaixa;
 use App\Actions\FecharCaixa;
 use App\Http\Requests\StoreCaixaRequest;
 use App\Http\Requests\UpdateCaixaRequest;
@@ -14,11 +15,17 @@ use Inertia\Response;
 
 class CaixaController extends Controller
 {
-    public function index(Request $request): Response
+    public function index(Request $request, CalcularResumoCaixa $calcularResumo): Response
     {
         abort_unless($request->user()?->papel->podeReceberPagamento() ?? false, 403);
 
-        return Inertia::render('caixa/index', ['caixa' => Caixa::query()->with(['abertoPor:id,name', 'movimentos' => fn ($q) => $q->latest('id')])->where('aberto', true)->latest('id')->first()]);
+        $caixa = Caixa::query()->with(['abertoPor:id,name', 'movimentos' => fn ($query) => $query->latest('id')])
+            ->where('aberto', true)->latest('id')->first();
+
+        return Inertia::render('caixa/index', [
+            'caixa' => $caixa,
+            'resumo' => $caixa instanceof Caixa ? $calcularResumo->handle($caixa) : null,
+        ]);
     }
 
     public function store(StoreCaixaRequest $request, AbrirCaixa $abrir): RedirectResponse
@@ -32,6 +39,6 @@ class CaixaController extends Controller
     {
         $fechar->handle($caixa, $request->user(), (int) round($request->float('valor_informado') * 100));
 
-        return back()->with('success','Caixa fechado e conferido.');
+        return back()->with('success', 'Caixa fechado e conferido.');
     }
 }

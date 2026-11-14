@@ -22,6 +22,7 @@ export default function ComandaShow({
     podeFecharComanda,
     formasPagamento,
     conta,
+    pagamentos,
 }: ComandaPageProps) {
     const formulario = useForm<NovoPedidoForm>({
         comanda: '',
@@ -29,6 +30,13 @@ export default function ComandaShow({
         itens: [],
     });
     const produtos = categorias.flatMap((categoria) => categoria.itens);
+    const itensPagos = pagamentos
+        .filter(
+            (pagamento) =>
+                pagamento.estornado_em === null &&
+                pagamento.tipo_divisao === 'itens',
+        )
+        .flatMap((pagamento) => pagamento.referencia_divisao ?? []);
     const totalNovoPedidoCentavos = formulario.data.itens.reduce(
         (total, item) => {
             const produto = produtos.find(
@@ -200,6 +208,7 @@ export default function ComandaShow({
                             formasPagamento={formasPagamento}
                             conta={conta}
                             itens={pedidos.flatMap((pedido) => pedido.itens)}
+                            itensPagos={itensPagos}
                         />
                     </aside>
                 </div>

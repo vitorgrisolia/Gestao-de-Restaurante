@@ -1,8 +1,10 @@
 import { useForm } from '@inertiajs/react';
 import { CreditCard } from 'lucide-react';
+import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import {
     Select,
     SelectContent,
@@ -31,6 +33,7 @@ export function FechamentoCard({
     formasPagamento,
     conta,
     itens,
+    itensPagos,
 }: {
     comandaId: number;
     quantidadePessoas: number;
@@ -40,11 +43,13 @@ export function FechamentoCard({
     formasPagamento: FormaPagamento[];
     conta: Conta;
     itens: ItemPedido[];
+    itensPagos: number[];
 }) {
     const f = useForm({
         forma_pagamento: '',
         tipo_divisao: 'integral',
         valor: '',
+        valor_recebido: '',
         itens: [] as number[],
     });
     const a = useForm({
@@ -53,6 +58,27 @@ export function FechamentoCard({
         desconto: '0',
         acrescimo: '0',
     });
+    const valorAPagar =
+        f.data.tipo_divisao === 'integral'
+            ? conta.saldo
+            : f.data.tipo_divisao === 'itens'
+              ? itens
+                    .filter(
+                        (item) =>
+                            item.status !== 'cancelado' &&
+                            !itensPagos.includes(item.id) &&
+                            f.data.itens.includes(item.id),
+                    )
+                    .reduce(
+                        (total, item) =>
+                            total +
+                            item.quantidade * item.preco_unitario_centavos,
+                        0,
+                    )
+              : Math.round((Number(f.data.valor) || 0) * 100);
+    const dinheiroRecebido = Math.round(
+        (Number(f.data.valor_recebido) || 0) * 100,
+    );
     return (
         <Card>
             <CardHeader>
@@ -111,13 +137,28 @@ export function FechamentoCard({
                                 e.preventDefault();
                                 f.post(pagar.url(comandaId), {
                                     preserveScroll: true,
+                                    onSuccess: () => f.reset(),
                                 });
                             }}
                         >
                             <Select
                                 value={f.data.tipo_divisao}
                                 onValueChange={(v) =>
-                                    f.setData('tipo_divisao', v)
+                                    f.setData({
+                                        ...f.data,
+                                        tipo_divisao: v,
+                                        valor:
+                                            v === 'pessoa'
+                                                ? (
+                                                      Math.ceil(
+                                                          conta.saldo /
+                                                              quantidadePessoas,
+                                                      ) / 100
+                                                  ).toFixed(2)
+                                                : '',
+                                        valor_recebido: '',
+                                        itens: [],
+                                    })
                                 }
                             >
                                 <SelectTrigger>
@@ -154,6 +195,10 @@ export function FechamentoCard({
                                         >
                                             <input
                                                 type="checkbox"
+                                                disabled={
+                                                    itensPagos.includes(i.id) ||
+                                                    f.processing
+                                                }
                                                 checked={f.data.itens.includes(
                                                     i.id,
                                                 )}
@@ -177,24 +222,47 @@ export function FechamentoCard({
                                                 }
                                             />
                                             {i.quantidade}× {i.nome_item}
+                                            {itensPagos.includes(i.id) && (
+                                                <span className="text-muted-foreground">
+                                                    Já pago
+                                                </span>
+                                            )}
                                         </label>
                                     ))}
                             {f.data.tipo_divisao !== 'integral' &&
                                 f.data.tipo_divisao !== 'itens' && (
-                                    <Input
-                                        type="number"
-                                        step="0.01"
-                                        placeholder="Valor"
-                                        value={f.data.valor}
-                                        onChange={(e) =>
-                                            f.setData('valor', e.target.value)
-                                        }
-                                    />
+                                    <div className="grid gap-2">
+                                        <Label
+                                            htmlFor={`valor-pagar-${comandaId}`}
+                                        >
+                                            Valor a pagar (R$)
+                                        </Label>
+                                        <Input
+                                            id={`valor-pagar-${comandaId}`}
+                                            type="number"
+                                            min="0.01"
+                                            max="999999.99"
+                                            step="0.01"
+                                            placeholder="Valor a pagar"
+                                            required
+                                            value={f.data.valor}
+                                            onChange={(e) =>
+                                                f.setData(
+                                                    'valor',
+                                                    e.target.value,
+                                                )
+                                            }
+                                        />
+                                    </div>
                                 )}
                             <Select
                                 value={f.data.forma_pagamento}
                                 onValueChange={(v) =>
-                                    f.setData('forma_pagamento', v)
+                                    f.setData({
+                                        ...f.data,
+                                        forma_pagamento: v,
+                                        valor_recebido: '',
+                                    })
                                 }
                             >
                                 <SelectTrigger>
@@ -211,6 +279,56 @@ export function FechamentoCard({
                                     ))}
                                 </SelectContent>
                             </Select>
+                            <p className="text-sm">
+                                Valor a pagar:{' '}
+                                <strong>{formatarCentavos(valorAPagar)}</strong>
+                            </p>
+                            {f.data.forma_pagamento === 'dinheiro' && (
+                                <div className="grid gap-2">
+                                    <Label
+                                        htmlFor={`valor-recebido-${comandaId}`}
+                                    >
+                                        Dinheiro recebido (R$)
+                                    </Label>
+                                    <Input
+                                        id={`valor-recebido-${comandaId}`}
+                                        type="number"
+                                        min={(
+                                            Math.max(1, valorAPagar) / 100
+                                        ).toFixed(2)}
+                                        max="999999.99"
+                                        step="0.01"
+                                        value={f.data.valor_recebido}
+                                        onChange={(event) =>
+                                            f.setData(
+                                                'valor_recebido',
+                                                event.target.value,
+                                            )
+                                        }
+                                        required
+                                    />
+                                    <p className="text-sm">
+                                        Troco previsto:{' '}
+                                        <strong>
+                                            {formatarCentavos(
+                                                Math.max(
+                                                    0,
+                                                    dinheiroRecebido -
+                                                        valorAPagar,
+                                                ),
+                                            )}
+                                        </strong>
+                                    </p>
+                                </div>
+                            )}
+                            {Object.entries(f.errors).map(
+                                ([campo, mensagem]) => (
+                                    <InputError
+                                        key={campo}
+                                        message={mensagem}
+                                    />
+                                ),
+                            )}
                             <Button disabled={f.processing || conta.saldo <= 0}>
                                 Registrar pagamento
                             </Button>

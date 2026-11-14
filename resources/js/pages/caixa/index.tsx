@@ -2,6 +2,8 @@ import { Form, Head } from '@inertiajs/react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
+import InputError from '@/components/input-error';
 import { store, update, index } from '@/routes/caixas';
 import { formatarCentavos } from '@/lib/formatters';
 type Caixa = {
@@ -17,7 +19,25 @@ type Caixa = {
         registrado_em: string;
     }[];
 };
-export default function CaixaIndex({ caixa }: { caixa: Caixa | null }) {
+type ResumoCaixa = {
+    saldo_dinheiro_centavos: number;
+    liquido_por_forma: Record<string, number>;
+};
+
+const formas = {
+    dinheiro: 'Dinheiro',
+    pix: 'PIX',
+    cartao_debito: 'Cartão de débito',
+    cartao_credito: 'Cartão de crédito',
+};
+
+export default function CaixaIndex({
+    caixa,
+    resumo,
+}: {
+    caixa: Caixa | null;
+    resumo: ResumoCaixa | null;
+}) {
     return (
         <>
             <Head title="Caixa" />
@@ -56,18 +76,65 @@ export default function CaixaIndex({ caixa }: { caixa: Caixa | null }) {
                                         caixa.valor_abertura_centavos,
                                     )}
                                 </p>
+                                {resumo && (
+                                    <div className="grid gap-2">
+                                        {Object.entries(
+                                            resumo.liquido_por_forma,
+                                        ).map(([forma, valor]) => (
+                                            <p key={forma}>
+                                                {formas[
+                                                    forma as keyof typeof formas
+                                                ] ?? forma}{' '}
+                                                líquido:{' '}
+                                                {formatarCentavos(valor)}
+                                            </p>
+                                        ))}
+                                        <p className="font-semibold">
+                                            Dinheiro esperado na gaveta:{' '}
+                                            {formatarCentavos(
+                                                resumo.saldo_dinheiro_centavos,
+                                            )}
+                                        </p>
+                                        <p className="text-sm text-muted-foreground">
+                                            O dinheiro esperado inclui o fundo
+                                            inicial, as entradas em dinheiro e
+                                            os estornos em dinheiro. Não inclua
+                                            cartão ou PIX na contagem.
+                                        </p>
+                                    </div>
+                                )}
                                 <Form
                                     {...update.form(caixa.id)}
-                                    className="flex gap-2"
+                                    className="grid gap-2"
                                 >
-                                    <Input
-                                        name="valor_informado"
-                                        type="number"
-                                        step="0.01"
-                                        placeholder="Valor contado"
-                                        required
-                                    />
-                                    <Button>Fechar e conferir</Button>
+                                    {({ processing, errors }) => (
+                                        <>
+                                            <Label htmlFor="dinheiro-contado">
+                                                Dinheiro contado na gaveta (R$)
+                                            </Label>
+                                            <Input
+                                                id="dinheiro-contado"
+                                                name="valor_informado"
+                                                type="number"
+                                                step="0.01"
+                                                placeholder="Somente dinheiro físico"
+                                                min="0"
+                                                max="999999.99"
+                                                required
+                                            />
+                                            {Object.entries(errors).map(
+                                                ([campo, mensagem]) => (
+                                                    <InputError
+                                                        key={campo}
+                                                        message={mensagem}
+                                                    />
+                                                ),
+                                            )}
+                                            <Button disabled={processing}>
+                                                Fechar e conferir
+                                            </Button>
+                                        </>
+                                    )}
                                 </Form>
                             </CardContent>
                         </Card>

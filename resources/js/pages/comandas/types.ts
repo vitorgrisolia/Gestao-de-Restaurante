@@ -72,5 +72,9 @@ export type ComandaPageProps = {
         pago: number;
         saldo: number;
     };
-    pagamentos: unknown[];
+    pagamentos: {
+        tipo_divisao: string;
+        referencia_divisao: number[] | null;
+        estornado_em: string | null;
+    }[];
 };
