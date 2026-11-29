@@ -16,9 +16,11 @@ class VerificarSaude extends Command
     public function handle(ConsultarBackupVerificado $consultarBackup): int
     {
         $falhas = [];
+        $bancoDisponivel = true;
         try {
             DB::select('select 1');
         } catch (Throwable) {
+            $bancoDisponivel = false;
             $falhas[] = 'Banco de dados indisponível';
         }
 
@@ -34,10 +36,10 @@ class VerificarSaude extends Command
         }
 
         if (config('database.default') !== 'sqlite') {
-            $falhas[] = 'Backup externo não verificado. Configure a verificação do banco utilizado.';
+            $this->warn('Backup externo não verificado. Configure a verificação do banco utilizado.');
         }
 
-        $falhasFila = DB::getSchemaBuilder()->hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0;
+        $falhasFila = $bancoDisponivel && DB::getSchemaBuilder()->hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0;
         if ($falhasFila > 0) {
             $falhas[] = "{$falhasFila} trabalho(s) com falha na fila";
         }

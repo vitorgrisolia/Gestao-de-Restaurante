@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\CalcularContaComanda;
 use App\Models\Caixa;
 use App\Models\Comanda;
 use App\Models\Pagamento;
@@ -17,6 +18,23 @@ use Tests\TestCase;
 class DivisaoPagamentoTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    public function test_pagar_todos_os_itens_preserva_saldo_do_servico_e_couvert_ate_quitacao(): void
+    {
+        $usuario = User::factory()->create(['papel' => PapelUsuario::Caixa]);
+        Caixa::factory()->create();
+        $comanda = $this->criarComanda([1000, 1000]);
+        $comanda->update(['quantidade_pessoas' => 2, 'servico_percentual' => 10, 'couvert_por_pessoa_centavos' => 300]);
+        $itens = $comanda->pedidos()->firstOrFail()->itens()->pluck('id')->all();
+
+        $this->actingAs($usuario)->post(route('comandas.pagamentos.store', $comanda), ['forma_pagamento' => 'pix', 'tipo_divisao' => 'itens', 'itens' => $itens])->assertSessionHasNoErrors();
+
+        $this->assertSame(800, app(CalcularContaComanda::class)->handle($comanda->fresh())['saldo']);
+        $this->assertTrue($comanda->fresh()->ativa);
+        $this->post(route('comandas.pagamentos.store', $comanda), ['forma_pagamento' => 'pix', 'tipo_divisao' => 'valor', 'valor' => '8.00'])->assertSessionHasNoErrors();
+        $this->assertSame(0, app(CalcularContaComanda::class)->handle($comanda->fresh())['saldo']);
+        $this->assertNull($comanda->fresh()->ativa);
+    }
 
     public function test_item_cancelado_nao_pode_ser_pago(): void
     {

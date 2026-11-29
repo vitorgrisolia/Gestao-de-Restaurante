@@ -2,6 +2,7 @@
 
 namespace Tests\Feature;
 
+use App\Actions\ConsultarBackupVerificado;
 use App\Console\Commands\RestaurarBackup;
 use Illuminate\Contracts\Foundation\MaintenanceMode;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
@@ -14,6 +15,47 @@ use Tests\TestCase;
 class BackupCommandTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    public function test_resumo_reutiliza_verificacao_de_backup_grande_e_monitoramento_revalida(): void
+    {
+        $this->freezeTime();
+        $storageAnterior = app()->storagePath();
+        app()->useStoragePath(sys_get_temp_dir().'/backup-cache-test-'.bin2hex(random_bytes(8)));
+        try {
+            $diretorio = storage_path('app/private/backups');
+            File::ensureDirectoryExists($diretorio);
+            $arquivo = $diretorio.'/grande.sqlite';
+            $conexao = new \PDO('sqlite:'.$arquivo);
+            $conexao->exec('CREATE TABLE dados (conteudo BLOB)');
+            $conexao->exec('INSERT INTO dados VALUES (zeroblob(10485760))');
+            File::put($arquivo.'.json', json_encode(['sha256' => hash_file('sha256', $arquivo)], JSON_THROW_ON_ERROR));
+            $consultar = new class extends ConsultarBackupVerificado
+            {
+                public int $verificacoes = 0;
+
+                protected function verificarArquivo(string $arquivo, string $checksumEsperado): bool
+                {
+                    $this->verificacoes++;
+
+                    return parent::verificarArquivo($arquivo, $checksumEsperado);
+                }
+            };
+
+            $this->assertSame($arquivo, $consultar->handle(usarCache: true));
+            $this->assertSame($arquivo, $consultar->handle(usarCache: true));
+            $this->assertSame(1, $consultar->verificacoes);
+            $this->assertSame($arquivo, $consultar->handle());
+            $this->assertSame(2, $consultar->verificacoes);
+            $this->travel(301)->seconds();
+            $this->assertSame($arquivo, $consultar->handle(usarCache: true));
+            $this->assertSame(3, $consultar->verificacoes);
+            File::put($arquivo.'.json', json_encode(['sha256' => str_repeat('0', 64)], JSON_THROW_ON_ERROR));
+            $this->assertNull($consultar->handle(usarCache: true));
+            $this->assertSame(4, $consultar->verificacoes);
+        } finally {
+            app()->useStoragePath($storageAnterior);
+        }
+    }
 
     public function test_cria_backup_com_checksum_verificavel(): void
     {

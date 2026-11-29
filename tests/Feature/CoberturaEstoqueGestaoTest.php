@@ -25,8 +25,8 @@ class CoberturaEstoqueGestaoTest extends TestCase
         $outro = Inventario::create(['iniciado_por_id' => $usuario->id, 'status' => 'aberto', 'iniciado_em' => now()]);
         $estrangeiro = $outro->itens()->create(['ingrediente_id' => $ingrediente->id, 'quantidade_sistema' => 10]);
 
-        $this->actingAs($usuario)->patch(route('inventarios.update', $inventario), ['itens' => [['id' => $primeiro->id, 'quantidade_contada' => 8]]])->assertSessionHasErrors('contagens');
-        $this->patch(route('inventarios.update', $inventario), ['itens' => [
+        $this->actingAs($usuario)->patch(route('inventarios.update', $inventario), ['contagem_referente_inicio' => true, 'itens' => [['id' => $primeiro->id, 'quantidade_contada' => 8]]])->assertSessionHasErrors('contagens');
+        $this->patch(route('inventarios.update', $inventario), ['contagem_referente_inicio' => true, 'itens' => [
             ['id' => $primeiro->id, 'quantidade_contada' => 8],
             ['id' => $segundo->id, 'quantidade_contada' => 9],
             ['id' => $estrangeiro->id, 'quantidade_contada' => 7],
@@ -43,7 +43,7 @@ class CoberturaEstoqueGestaoTest extends TestCase
         $ingrediente = Ingrediente::factory()->create(['estoque_atual' => 10]);
         $inventario = Inventario::create(['iniciado_por_id' => $usuario->id, 'status' => 'aberto', 'iniciado_em' => now()]);
         $item = $inventario->itens()->create(['ingrediente_id' => $ingrediente->id, 'quantidade_sistema' => 10]);
-        $dados = ['itens' => [['id' => $item->id, 'quantidade_contada' => 8]]];
+        $dados = ['contagem_referente_inicio' => true, 'itens' => [['id' => $item->id, 'quantidade_contada' => 8]]];
 
         $this->actingAs($usuario)->patch(route('inventarios.update', $inventario), $dados)->assertSessionHasNoErrors();
         $this->patch(route('inventarios.update', $inventario), $dados)->assertSessionHasErrors('inventario');

@@ -90,9 +90,9 @@ class VisaoGeralController extends Controller
             }
             $secoes[] = $this->secao('usuarios', 'Usuários', 'Equipe cadastrada por função.', 'usuarios.index', $usuarios);
             $usaSqlite = config('database.default') === 'sqlite';
-            $ultimo = $usaSqlite ? $consultarBackup->handle() : null;
+            $ultimo = $usaSqlite ? $consultarBackup->handle(usarCache: true) : null;
             $data = $ultimo ? filemtime($ultimo) : false;
-            $secoes[] = $this->secao('infraestrutura', 'Infraestrutura', 'Fila e backups locais. Consulte o monitoramento para detalhes.', 'monitoramento.show', [
+            $secoes[] = $this->secao('infraestrutura', 'Infraestrutura', 'Fila e backups locais. A validação do backup no resumo é reaproveitada por até 5 minutos; o monitoramento sempre faz a verificação completa.', 'monitoramento.show', [
                 'Trabalhos com falha' => DB::table('failed_jobs')->count(),
                 'Último backup local' => ! $usaSqlite ? 'Não se aplica — backup externo não verificado' : ($data !== false ? date('d/m/Y H:i', $data) : 'Nenhum backup local válido encontrado'),
             ]);

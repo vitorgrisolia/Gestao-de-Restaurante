@@ -120,7 +120,7 @@ class CoberturaInfraestruturaTest extends TestCase
         $item = $inventario->itens()->create(['ingrediente_id' => $ingrediente->id, 'quantidade_sistema' => $ingrediente->fresh()->estoque_atual]);
         if ($operaEstoque) {
             $this->post(route('inventarios.recontagem', $inventario))->assertSessionHasNoErrors();
-            $this->patch(route('inventarios.update', $inventario), ['itens' => [['id' => $item->id, 'quantidade_contada' => $ingrediente->fresh()->estoque_atual]]])->assertSessionHasNoErrors();
+            $this->patch(route('inventarios.update', $inventario), ['contagem_referente_inicio' => true, 'itens' => [['id' => $item->id, 'quantidade_contada' => $ingrediente->fresh()->estoque_atual]]])->assertSessionHasNoErrors();
             $this->post(route('inventarios.store'), [])->assertSessionHasNoErrors();
         } else {
             $this->post(route('inventarios.store'), [])->assertForbidden();

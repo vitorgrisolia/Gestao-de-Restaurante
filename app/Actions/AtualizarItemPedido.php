@@ -39,6 +39,9 @@ class AtualizarItemPedido
                 'cobrar_excesso_carne' => $itemBloqueado->cobrar_excesso_carne,
                 'adicional_carne_centavos' => $itemBloqueado->adicional_carne_centavos,
             ], $venda);
+            if (($venda['cobrar_excesso_carne'] ?? null) === false && ! array_key_exists('adicional_carne_centavos', $venda)) {
+                $dadosVenda['adicional_carne_centavos'] = 0;
+            }
             $precoReferencia = $itemBloqueado->preco_referencia_centavos ?? $itemBloqueado->preco_unitario_centavos;
             $preco = $this->calcularPreco->handle($itemBloqueado->tipo_venda, $precoReferencia, $dadosVenda['peso_gramas'], $itemBloqueado->permite_excesso_carne, $dadosVenda['cobrar_excesso_carne'], $dadosVenda['adicional_carne_centavos']);
 

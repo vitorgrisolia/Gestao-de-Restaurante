@@ -95,6 +95,7 @@ export default function EstoqueIndex({
     });
     const inventario = useForm({ observacao: '' });
     const contagem = useForm({
+        contagem_referente_inicio: false,
         itens: (inventarioAberto?.itens ?? []).map((item) => ({
             id: item.id,
             quantidade_contada: item.quantidade_contada ?? '',
@@ -417,6 +418,26 @@ export default function EstoqueIndex({
                                     da contagem. Movimentos posteriores serão
                                     preservados no ajuste.
                                 </p>
+                                {inventarioAberto.itens.some(
+                                    (item) =>
+                                        Number(item.quantidade_sistema) !==
+                                        Number(item.ingrediente.estoque_atual),
+                                ) && (
+                                    <p
+                                        role="alert"
+                                        className="rounded-md border border-amber-500 p-3 text-sm"
+                                    >
+                                        Há saldos diferentes da referência
+                                        inicial. Não informe diretamente uma
+                                        contagem física feita após vendas:
+                                        considere os movimentos posteriores ou
+                                        use a recontagem para atualizar a
+                                        referência. Exemplo: referência de 10
+                                        kg, venda de 2 kg e contagem física de 8
+                                        kg representam 10 kg na referência
+                                        inicial.
+                                    </p>
+                                )}
                                 {inventarioAberto.itens.map((item, index) => (
                                     <div
                                         key={item.id}
@@ -434,7 +455,37 @@ export default function EstoqueIndex({
                                             </small>
                                         </span>
                                         <span className="text-sm">
-                                            Sistema: {item.quantidade_sistema}
+                                            Referência:{' '}
+                                            {item.quantidade_sistema}
+                                            <br />
+                                            Atual:{' '}
+                                            {item.ingrediente.estoque_atual}
+                                            {contagem.data.itens[index]
+                                                ?.quantidade_contada !== '' &&
+                                                contagem.data.itens[index]
+                                                    ?.quantidade_contada !==
+                                                    undefined && (
+                                                    <>
+                                                        <br />
+                                                        Após ajuste:{' '}
+                                                        {(
+                                                            Number(
+                                                                item.ingrediente
+                                                                    .estoque_atual,
+                                                            ) +
+                                                            Number(
+                                                                contagem.data
+                                                                    .itens[
+                                                                    index
+                                                                ]
+                                                                    .quantidade_contada,
+                                                            ) -
+                                                            Number(
+                                                                item.quantidade_sistema,
+                                                            )
+                                                        ).toFixed(3)}
+                                                    </>
+                                                )}
                                         </span>
                                         <Input
                                             type="number"
@@ -463,7 +514,34 @@ export default function EstoqueIndex({
                                         />
                                     </div>
                                 ))}
-                                <Button>Concluir e ajustar saldos</Button>
+                                <label className="flex items-start gap-2 text-sm">
+                                    <input
+                                        type="checkbox"
+                                        required
+                                        checked={
+                                            contagem.data
+                                                .contagem_referente_inicio
+                                        }
+                                        onChange={(event) =>
+                                            contagem.setData(
+                                                'contagem_referente_inicio',
+                                                event.target.checked,
+                                            )
+                                        }
+                                    />
+                                    Confirmei que as quantidades representam a
+                                    referência inicial de cada ingrediente,
+                                    considerando vendas e outros movimentos
+                                    posteriores.
+                                </label>
+                                <Button
+                                    disabled={
+                                        contagem.processing ||
+                                        !contagem.data.contagem_referente_inicio
+                                    }
+                                >
+                                    Concluir e ajustar saldos
+                                </Button>
                                 <Button
                                     type="button"
                                     variant="outline"

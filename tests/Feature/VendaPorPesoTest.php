@@ -22,6 +22,18 @@ class VendaPorPesoTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
+    public function test_desmarcar_excesso_sem_enviar_adicional_limpa_valor_anterior(): void
+    {
+        $usuario = User::factory()->create(['papel' => PapelUsuario::Atendente]);
+        $item = PedidoItem::factory()->create(['tipo_venda' => TipoVenda::Peso, 'peso_gramas' => 450, 'preco_referencia_centavos' => 6000, 'preco_unitario_centavos' => 3200, 'permite_excesso_carne' => true, 'cobrar_excesso_carne' => true, 'adicional_carne_centavos' => 500]);
+
+        $this->actingAs($usuario)->patch(route('pedido-itens.update', $item), ['quantidade' => 1, 'cobrar_excesso_carne' => false])->assertSessionHasNoErrors();
+
+        $this->assertSame(0, $item->fresh()->adicional_carne_centavos);
+        $this->assertSame(2700, $item->fresh()->preco_unitario_centavos);
+        $this->assertFalse($item->fresh()->cobrar_excesso_carne);
+    }
+
     public function test_peso_e_adicional_sao_calculados_no_servidor_e_preservados_no_historico(): void
     {
         $usuario = User::factory()->create(['papel' => PapelUsuario::Atendente]);

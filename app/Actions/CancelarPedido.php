@@ -35,20 +35,35 @@ class CancelarPedido
             }
 
             $canceladoEm = now();
-            $pedidoBloqueado->itens()->orderBy('id')->lockForUpdate()->get();
+            $itens = $pedidoBloqueado->itens()->where('status', '!=', StatusItemPedido::Cancelado)->orderBy('id')->lockForUpdate()->get();
             $itensNaoPreparados = $pedidoBloqueado->itens()
                 ->where('status', StatusItemPedido::Enviado)
                 ->whereNull('iniciado_em')
                 ->lockForUpdate()
                 ->pluck('id');
             $baixas = MovimentacaoEstoque::query()
-                ->whereIn('pedido_item_id', $itensNaoPreparados)
+                ->whereIn('pedido_item_id', $itens->pluck('id'))
                 ->where('tipo', 'baixa')
                 ->with('ingrediente')
                 ->orderBy('ingrediente_id')
+                ->orderBy('id')
                 ->get();
 
             foreach ($baixas as $baixa) {
+                if (! $itensNaoPreparados->contains($baixa->pedido_item_id)) {
+                    $this->movimentarEstoque->handle(
+                        $baixa->ingrediente, $usuario, 'reclassificacao', abs((float) $baixa->quantidade),
+                        "Compensação contábil da baixa #{$baixa->id}, sem devolução física. Cancelamento do pedido #{$pedidoBloqueado->id}: {$motivo}",
+                        $baixa->custo_unitario_centavos, $baixa->pedido_item_id, "cancelamento:baixa:{$baixa->id}:reclassificacao",
+                    );
+                    $this->movimentarEstoque->handle(
+                        $baixa->ingrediente, $usuario, 'perda', (float) $baixa->quantidade,
+                        "Perda reconhecida da baixa #{$baixa->id}. Cancelamento do pedido #{$pedidoBloqueado->id}: {$motivo}",
+                        $baixa->custo_unitario_centavos, $baixa->pedido_item_id, "cancelamento:baixa:{$baixa->id}:perda",
+                    );
+
+                    continue;
+                }
                 $this->movimentarEstoque->handle(
                     $baixa->ingrediente,
                     $usuario,
@@ -60,12 +75,6 @@ class CancelarPedido
                     "cancelamento:baixa:{$baixa->id}",
                 );
             }
-
-            MovimentacaoEstoque::query()
-                ->whereIn('pedido_item_id', $pedidoBloqueado->itens()->select('id'))
-                ->whereNotIn('pedido_item_id', $itensNaoPreparados)
-                ->where('tipo', 'baixa')
-                ->update(['tipo' => 'perda', 'motivo' => "Perda por cancelamento do pedido #{$pedidoBloqueado->id}: {$motivo}"]);
 
             $pedidoBloqueado->update([
                 'status' => StatusPedido::Cancelado,

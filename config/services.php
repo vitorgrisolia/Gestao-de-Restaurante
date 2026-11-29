@@ -2,6 +2,11 @@
 
 return [
 
+    'ollama' => [
+        'url' => env('OLLAMA_URL', is_file('/.dockerenv') ? 'http://host.docker.internal:11434' : 'http://127.0.0.1:11434'),
+        'modelo' => env('OLLAMA_MODELO', 'qwen3:4b-instruct'),
+    ],
+
     /*
     |--------------------------------------------------------------------------
     | Third Party Services

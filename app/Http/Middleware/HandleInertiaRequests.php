@@ -2,6 +2,7 @@
 
 namespace App\Http\Middleware;
 
+use App\PapelUsuario;
 use Illuminate\Http\Request;
 use Inertia\Middleware;
 
@@ -42,6 +43,12 @@ class HandleInertiaRequests extends Middleware
                 'user' => $request->user(),
             ],
             'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+            'chatGestao' => fn (): ?array => $request->user()?->papel === PapelUsuario::Proprietario ? [
+                'hoje' => today()->toDateString(),
+                'agora' => now()->toIso8601String(),
+                'fuso' => config('app.timezone'),
+                'perguntarUrl' => route('assistente.store'),
+            ] : null,
         ];
     }
 }

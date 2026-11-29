@@ -44,7 +44,7 @@ class CorrecoesAnalistaTest extends TestCase
         PedidoItem::factory()->for($pedido)->create(['item_cardapio_id' => $produto->id, 'quantidade' => 1]);
 
         app(EnviarPedido::class)->handle($pedido);
-        $this->actingAs($usuario)->patch(route('inventarios.update', $inventario), ['itens' => [['id' => $item->id, 'quantidade_contada' => 9]]])->assertSessionHasNoErrors();
+        $this->actingAs($usuario)->patch(route('inventarios.update', $inventario), ['contagem_referente_inicio' => true, 'itens' => [['id' => $item->id, 'quantidade_contada' => 9]]])->assertSessionHasNoErrors();
 
         $this->assertSame('7.000', $ingrediente->fresh()->estoque_atual);
         $this->assertSame('concluido', $inventario->fresh()->status);
@@ -59,7 +59,7 @@ class CorrecoesAnalistaTest extends TestCase
         $inventario = Inventario::factory()->create(['status' => 'aberto', 'iniciado_por_id' => $usuario->id, 'iniciado_em' => now()]);
         $item = $inventario->itens()->create(['ingrediente_id' => $ingrediente->id, 'quantidade_sistema' => 10]);
 
-        $this->actingAs($usuario)->patch(route('inventarios.update', $inventario), ['itens' => [['id' => $item->id, 'quantidade_contada' => 8]]])->assertSessionHasErrors('estoque');
+        $this->actingAs($usuario)->patch(route('inventarios.update', $inventario), ['contagem_referente_inicio' => true, 'itens' => [['id' => $item->id, 'quantidade_contada' => 8]]])->assertSessionHasErrors('estoque');
 
         $this->assertSame('1.000', $ingrediente->fresh()->estoque_atual);
         $this->assertSame('aberto', $inventario->fresh()->status);
@@ -204,11 +204,11 @@ class CorrecoesAnalistaTest extends TestCase
         app(CancelarPedido::class)->handle($pedido, $usuario, 'Cliente desistiu');
 
         $this->assertSame('7.000', $ingrediente->fresh()->estoque_atual);
-        $this->assertDatabaseCount('movimentacoes_estoque', 1);
+        $this->assertDatabaseCount('movimentacoes_estoque', 3);
         $this->assertDatabaseHas('movimentacoes_estoque', ['tipo' => 'perda', 'quantidade' => -3, 'pedido_item_id' => $item->id]);
     }
 
-    public function test_backup_externo_nao_verificado_nao_e_reportado_como_saudavel(): void
+    public function test_backup_externo_nao_verificado_gera_aviso_sem_indisponibilizar_sistema(): void
     {
         $usuario = User::factory()->create(['papel' => PapelUsuario::Proprietario]);
         $conexao = DB::connection();
@@ -216,9 +216,9 @@ class CorrecoesAnalistaTest extends TestCase
         config()->set('database.connections.externo-teste', ['driver' => 'externo-teste']);
         config()->set('database.default', 'externo-teste');
 
-        $this->actingAs($usuario)->get(route('monitoramento.show'))->assertStatus(503)->assertJsonPath('componentes.backup', 'externo_nao_verificado');
+        $this->actingAs($usuario)->get(route('monitoramento.show'))->assertOk()->assertJsonPath('componentes.backup', 'externo_nao_verificado')->assertJsonPath('componentes.backup_recente', null)->assertJsonCount(1, 'avisos');
         $this->get(route('dashboard'))->assertInertia(fn (Assert $page) => $page->where('secoes.7.indicadores.Último backup local', 'Não se aplica — backup externo não verificado'));
-        $this->artisan('sistema:verificar')->assertFailed()->expectsOutput('Backup externo não verificado. Configure a verificação do banco utilizado.');
+        $this->artisan('sistema:verificar')->assertSuccessful()->expectsOutput('Backup externo não verificado. Configure a verificação do banco utilizado.');
     }
 
     public function test_recontagem_preserva_valores_digitados_ainda_nao_salvos(): void

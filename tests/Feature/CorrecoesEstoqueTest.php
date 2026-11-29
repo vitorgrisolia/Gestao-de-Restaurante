@@ -71,7 +71,7 @@ class CorrecoesEstoqueTest extends TestCase
         app(CancelarPedido::class)->handle($pedido, $usuario, 'Cliente desistiu');
 
         $this->assertSame('7.000', $ingrediente->fresh()->estoque_atual);
-        $this->assertDatabaseCount('movimentacoes_estoque', 3);
+        $this->assertDatabaseCount('movimentacoes_estoque', 5);
         $this->assertDatabaseHas('movimentacoes_estoque', ['tipo' => 'devolucao', 'pedido_item_id' => $naoPreparado->id]);
     }
 

@@ -28,15 +28,15 @@ class MonitoramentoController extends Controller
         $dados = [
             'banco' => $banco ? 'ok' : 'falha',
             'armazenamento' => is_writable(storage_path()) ? 'ok' : 'falha',
-            'fila_falhas' => DB::getSchemaBuilder()->hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0,
+            'fila_falhas' => $banco ? (DB::getSchemaBuilder()->hasTable('failed_jobs') ? DB::table('failed_jobs')->count() : 0) : null,
             'backup' => $usaSqlite ? 'local' : 'externo_nao_verificado',
             'ultimo_backup' => $dataUltimoBackup !== false ? date(DATE_ATOM, $dataUltimoBackup) : null,
             'ambiente' => app()->environment(),
         ];
         $backupRecente = $usaSqlite && $dataUltimoBackup !== false && $dataUltimoBackup >= now()->subDay()->timestamp;
         $dados['backup_recente'] = $usaSqlite ? $backupRecente : null;
-        $saudavel = $dados['banco'] === 'ok' && $dados['armazenamento'] === 'ok' && $dados['fila_falhas'] === 0 && $backupRecente;
+        $saudavel = $dados['banco'] === 'ok' && $dados['armazenamento'] === 'ok' && $dados['fila_falhas'] === 0 && (! $usaSqlite || $backupRecente);
 
-        return response()->json(['status' => $saudavel ? 'ok' : 'atencao', 'componentes' => $dados], $saudavel ? 200 : 503);
+        return response()->json(['status' => $saudavel ? 'ok' : 'atencao', 'componentes' => $dados, 'avisos' => $usaSqlite ? [] : ['Backup externo não verificado. Configure a verificação do banco utilizado.']], $saudavel ? 200 : 503);
     }
 }

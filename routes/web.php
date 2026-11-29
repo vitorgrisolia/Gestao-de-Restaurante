@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AssistenteGestaoController;
 use App\Http\Controllers\CaixaController;
 use App\Http\Controllers\CardapioController;
 use App\Http\Controllers\CategoriaCardapioController;
@@ -36,6 +37,9 @@ Route::redirect('/', '/dashboard')->name('home');
 
 Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', VisaoGeralController::class)->name('dashboard');
+    Route::get('assistente', [AssistenteGestaoController::class, 'index'])->name('assistente.index');
+    Route::post('assistente', [AssistenteGestaoController::class, 'store'])->middleware('throttle:5,1')->name('assistente.store');
+    Route::get('assistente/consultas/{consulta}', [AssistenteGestaoController::class, 'show'])->whereUuid('consulta')->name('assistente.show');
     Route::get('salao', MapaSalaoController::class)->name('salao.index');
     Route::resource('setores-salao', SetorSalaoController::class)
         ->parameters(['setores-salao' => 'setor_salao'])
