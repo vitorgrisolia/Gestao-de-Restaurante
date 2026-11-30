@@ -1,5 +1,6 @@
 import { Minus, Plus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { cn } from '@/lib/utils';
 import {
     Card,
     CardContent,
@@ -29,7 +30,13 @@ export function ProdutoCard({
     onMudarVenda,
 }: ProdutoCardProps) {
     return (
-        <Card className="gap-4 py-4">
+        <Card
+            className={cn(
+                'gap-4 py-4 transition-all hover:border-primary/40',
+                itemSelecionado &&
+                    'border-primary/50 bg-accent/25 ring-1 ring-primary/15',
+            )}
+        >
             <CardHeader className="px-4">
                 <div className="flex justify-between gap-4">
                     <div>

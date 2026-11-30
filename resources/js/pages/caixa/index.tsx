@@ -41,7 +41,7 @@ export default function CaixaIndex({
     return (
         <>
             <Head title="Caixa" />
-            <div className="grid gap-5 p-6">
+            <div className="page-enter grid gap-6 p-4 pb-24 md:p-7 md:pb-24">
                 <h1 className="text-3xl font-semibold">Caixa</h1>
                 {!caixa ? (
                     <Card>

@@ -1,5 +1,13 @@
 import { Form, Head } from '@inertiajs/react';
-import { CheckCircle2, PackagePlus, Tags, Utensils } from 'lucide-react';
+import {
+    CheckCircle2,
+    PackagePlus,
+    Search,
+    Tags,
+    Utensils,
+} from 'lucide-react';
+import { useState } from 'react';
+import { normalizarBusca } from '@/lib/navegacao';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -70,11 +78,29 @@ export default function CardapioIndex({
     setoresProducao,
     resumo,
 }: Props) {
+    const [busca, setBusca] = useState('');
+    const categoriasVisiveis = categorias
+        .map((categoria) => ({
+            ...categoria,
+            itens: categoria.itens.filter((item) =>
+                normalizarBusca(
+                    `${categoria.nome} ${item.nome} ${item.descricao ?? ''}`,
+                ).includes(normalizarBusca(busca)),
+            ),
+        }))
+        .filter(
+            (categoria) =>
+                !busca.trim() ||
+                categoria.itens.length > 0 ||
+                normalizarBusca(categoria.nome).includes(
+                    normalizarBusca(busca),
+                ),
+        );
     return (
         <>
             <Head title="Cadastro do cardápio" />
 
-            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+            <div className="page-enter flex flex-1 flex-col gap-6 p-4 pb-24 md:p-7 md:pb-24">
                 <header className="grid gap-1">
                     <p className="text-sm font-medium text-primary">
                         Administração
@@ -390,6 +416,16 @@ export default function CardapioIndex({
                 </div>
 
                 <section className="grid gap-3">
+                    <div className="relative">
+                        <Search className="absolute top-3 left-3 size-4 text-muted-foreground" />
+                        <Input
+                            aria-label="Buscar itens cadastrados"
+                            placeholder="Buscar produto ou categoria…"
+                            value={busca}
+                            onChange={(event) => setBusca(event.target.value)}
+                            className="h-10 bg-card pl-10"
+                        />
+                    </div>
                     <div>
                         <h2 className="text-lg font-semibold">
                             Itens cadastrados
@@ -406,7 +442,12 @@ export default function CardapioIndex({
                         </Card>
                     ) : (
                         <div className="grid gap-4 lg:grid-cols-2">
-                            {categorias.map((categoria) => (
+                            {categoriasVisiveis.length === 0 && (
+                                <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                                    Nenhum produto ou categoria encontrado.
+                                </p>
+                            )}
+                            {categoriasVisiveis.map((categoria) => (
                                 <Card key={categoria.id} className="gap-4 py-4">
                                     <CardHeader className="px-4">
                                         <AcoesCategoria categoria={categoria} />

@@ -24,6 +24,16 @@ class CoberturaInfraestruturaTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
+    public function test_banco_indisponivel_retorna_503_e_comando_falha_sem_tentar_consultar_fila(): void
+    {
+        $usuario = User::factory()->create(['papel' => PapelUsuario::Proprietario]);
+        DB::partialMock()->shouldReceive('select')->with('select 1')->andThrow(new RuntimeException('Falha simulada'));
+        DB::shouldReceive('getSchemaBuilder')->never();
+
+        $this->actingAs($usuario)->get(route('monitoramento.show'))->assertServiceUnavailable()->assertJsonPath('componentes.banco', 'falha')->assertJsonPath('componentes.fila_falhas', null);
+        $this->artisan('sistema:verificar')->assertFailed()->expectsOutput('Banco de dados indisponível');
+    }
+
     public function test_atendente_nao_acessa_nem_confirma_cupom(): void
     {
         $usuario = User::factory()->create(['papel' => PapelUsuario::Atendente]);

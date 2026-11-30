@@ -1,12 +1,17 @@
-import { Form, Head, router } from '@inertiajs/react';
+import { Form, Head, router, usePoll } from '@inertiajs/react';
 import {
     Armchair,
     CircleDollarSign,
     Plus,
     Users,
     Utensils,
+    Search,
+    Pause,
+    Play,
 } from 'lucide-react';
 import { useState } from 'react';
+import { normalizarBusca } from '@/lib/navegacao';
+import { cn } from '@/lib/utils';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -93,6 +98,43 @@ const estilosEstado: Record<
 
 export default function SalaoIndex({ setores, permissoes }: Props) {
     const [mesaSelecionada, setMesaSelecionada] = useState<Mesa | null>(null);
+    const [busca, setBusca] = useState('');
+    const [estado, setEstado] = useState('todos');
+    const [setorSelecionado, setSetorSelecionado] = useState('todos');
+    const [automatico, setAutomatico] = useState(true);
+    const { start, stop } = usePoll(15000, { only: ['setores'] });
+    const filtro = normalizarBusca(busca);
+    const visiveis = setores
+        .filter(
+            (setor) =>
+                setorSelecionado === 'todos' ||
+                String(setor.id) === setorSelecionado,
+        )
+        .map((setor) => ({
+            ...setor,
+            mesas: setor.mesas.filter(
+                (mesa) =>
+                    (estado === 'todos' || mesa.estado === estado) &&
+                    (!filtro ||
+                        normalizarBusca(
+                            `mesa ${mesa.numero} ${setor.nome}`,
+                        ).includes(filtro)),
+            ),
+        }))
+        .filter(
+            (setor) =>
+                setor.mesas.length > 0 || (!filtro && estado === 'todos'),
+        );
+    const emAtendimento = setores
+        .flatMap((setor) => setor.mesas)
+        .filter(
+            (mesa) =>
+                mesa.estado === 'ocupada' ||
+                mesa.estado === 'aguardando_pagamento',
+        ).length;
+    const reservadas = setores
+        .flatMap((setor) => setor.mesas)
+        .filter((mesa) => mesa.estado === 'reservada').length;
     const totalMesas = setores.reduce(
         (total, setor) => total + setor.mesas.length,
         0,
@@ -108,7 +150,7 @@ export default function SalaoIndex({ setores, permissoes }: Props) {
         <>
             <Head title="Salão e mesas" />
 
-            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+            <div className="page-enter flex flex-1 flex-col gap-6 p-4 pb-24 md:p-7 md:pb-24">
                 <header className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
                     <div className="grid gap-1">
                         <p className="text-sm font-medium text-primary">
@@ -131,7 +173,7 @@ export default function SalaoIndex({ setores, permissoes }: Props) {
                     )}
                 </header>
 
-                <div className="grid gap-3 sm:grid-cols-3">
+                <div className="grid grid-cols-2 gap-3 xl:grid-cols-4">
                     <Resumo
                         titulo="Mesas"
                         valor={totalMesas}
@@ -144,9 +186,96 @@ export default function SalaoIndex({ setores, permissoes }: Props) {
                     />
                     <Resumo
                         titulo="Em atendimento"
-                        valor={totalMesas - mesasLivres}
+                        valor={emAtendimento}
                         icone={<CircleDollarSign className="size-4" />}
                     />
+                    <Resumo
+                        titulo="Reservadas"
+                        valor={reservadas}
+                        icone={<Users className="size-4" />}
+                    />
+                </div>
+
+                <div className="grid gap-4 rounded-2xl border bg-card p-4">
+                    <div className="flex flex-wrap items-center gap-3">
+                        <div className="relative min-w-48 flex-1">
+                            <Search className="absolute top-3 left-3 size-4 text-muted-foreground" />
+                            <Input
+                                aria-label="Buscar mesa ou setor"
+                                placeholder="Buscar mesa ou setor…"
+                                value={busca}
+                                onChange={(event) =>
+                                    setBusca(event.target.value)
+                                }
+                                className="h-10 bg-background pl-10"
+                            />
+                        </div>
+                        <select
+                            aria-label="Filtrar setor"
+                            value={setorSelecionado}
+                            onChange={(event) =>
+                                setSetorSelecionado(event.target.value)
+                            }
+                            className="h-10 rounded-lg border bg-background px-3 text-sm"
+                        >
+                            <option value="todos">Todos os setores</option>
+                            {setores.map((setor) => (
+                                <option key={setor.id} value={setor.id}>
+                                    {setor.nome}
+                                </option>
+                            ))}
+                        </select>
+                        <Button
+                            variant="ghost"
+                            size="sm"
+                            aria-pressed={automatico}
+                            onClick={() => {
+                                if (automatico) {
+                                    stop();
+                                } else {
+                                    start();
+                                }
+                                setAutomatico(!automatico);
+                            }}
+                        >
+                            {automatico ? (
+                                <Pause className="size-3.5" />
+                            ) : (
+                                <Play className="size-3.5" />
+                            )}
+                            {automatico
+                                ? 'Atualiza a cada 15s'
+                                : 'Atualização pausada'}
+                        </Button>
+                    </div>
+                    <div
+                        className="flex flex-wrap gap-2"
+                        role="group"
+                        aria-label="Filtrar situação das mesas"
+                    >
+                        {[
+                            ['todos', 'Todas'],
+                            ['livre', 'Livres'],
+                            ['ocupada', 'Ocupadas'],
+                            ['aguardando_pagamento', 'Aguardando pagamento'],
+                            ['reservada', 'Reservadas'],
+                        ].map(([valor, titulo]) => (
+                            <button
+                                type="button"
+                                key={valor}
+                                aria-pressed={estado === valor}
+                                onClick={() => setEstado(valor)}
+                                className={cn(
+                                    'rounded-full px-3.5 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary',
+                                    estado === valor
+                                        ? 'bg-primary text-primary-foreground'
+                                        : 'bg-muted text-muted-foreground hover:bg-accent',
+                                )}
+                            >
+                                {titulo}
+                            </button>
+                        ))}
+                    </div>
                 </div>
 
                 {setores.length === 0 ? (
@@ -168,7 +297,26 @@ export default function SalaoIndex({ setores, permissoes }: Props) {
                     </Card>
                 ) : (
                     <div className="grid gap-6">
-                        {setores.map((setor) => (
+                        {visiveis.length === 0 && (
+                            <div className="grid justify-items-center gap-3 rounded-2xl border border-dashed p-10 text-center">
+                                <Search className="size-7 text-muted-foreground" />
+                                <p className="text-sm text-muted-foreground">
+                                    Nenhuma mesa encontrada com esses filtros.
+                                </p>
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                        setBusca('');
+                                        setEstado('todos');
+                                        setSetorSelecionado('todos');
+                                    }}
+                                >
+                                    Limpar filtros
+                                </Button>
+                            </div>
+                        )}
+                        {visiveis.map((setor) => (
                             <section key={setor.id} className="grid gap-3">
                                 <div className="flex items-center justify-between gap-3">
                                     <div>
@@ -221,7 +369,7 @@ export default function SalaoIndex({ setores, permissoes }: Props) {
                                                         );
                                                     }
                                                 }}
-                                                className={`group rounded-xl border p-4 text-left transition ${estilo.borda} disabled:cursor-default`}
+                                                className={`group relative overflow-hidden rounded-2xl border p-5 text-left shadow-xs transition-all focus-visible:outline-2 focus-visible:outline-primary enabled:hover:-translate-y-1 enabled:hover:shadow-md motion-reduce:transform-none ${estilo.borda} disabled:cursor-default`}
                                             >
                                                 <div className="flex items-start justify-between gap-3">
                                                     <div className="grid gap-1">

@@ -341,7 +341,7 @@ function PainelChat({
             <Button
                 ref={botaoChat}
                 type="button"
-                className="fixed right-4 bottom-4 z-40 rounded-full shadow-lg"
+                className="fixed right-4 bottom-4 z-40 h-12 rounded-2xl px-5 shadow-lg shadow-primary/15"
                 aria-expanded={aberto}
                 aria-controls="chat-gestao"
                 onClick={() => (aberto ? minimizar() : setAberto(true))}
@@ -353,7 +353,7 @@ function PainelChat({
                 <aside
                     id="chat-gestao"
                     aria-labelledby="chat-gestao-titulo"
-                    className="fixed right-2 bottom-20 z-40 flex h-[min(42rem,calc(100dvh-6rem))] w-[min(28rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-xl border bg-background text-foreground shadow-xl sm:right-4"
+                    className="fixed right-2 bottom-20 z-40 flex h-[min(42rem,calc(100dvh-6rem))] w-[min(28rem,calc(100vw-1rem))] flex-col overflow-hidden rounded-2xl border bg-background text-foreground shadow-2xl shadow-black/15 sm:right-4"
                     onKeyDown={(event) => {
                         if (event.key === 'Escape') {
                             event.preventDefault();
@@ -361,8 +361,11 @@ function PainelChat({
                         }
                     }}
                 >
-                    <header className="flex shrink-0 items-center justify-between gap-3 border-b p-4">
-                        <div>
+                    <header className="flex shrink-0 items-center justify-between gap-3 border-b bg-card p-4">
+                        <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary text-primary-foreground">
+                            <MessageSquare className="size-5" />
+                        </span>
+                        <div className="flex-1">
                             <h2
                                 id="chat-gestao-titulo"
                                 className="font-semibold"

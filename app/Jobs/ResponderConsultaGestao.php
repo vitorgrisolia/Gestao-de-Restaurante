@@ -24,9 +24,6 @@ class ResponderConsultaGestao implements ShouldQueue
         return "assistente:{$usuarioId}:{$consultaId}";
     }
 
-    /**
-     * Execute the job.
-     */
     public function handle(ConsultarAssistenteLocal $assistente): void
     {
         $cache = Cache::store('file');

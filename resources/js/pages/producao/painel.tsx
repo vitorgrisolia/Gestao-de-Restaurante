@@ -7,6 +7,7 @@ import {
     UserRound,
 } from 'lucide-react';
 import { useEffect, useMemo, useState } from 'react';
+import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -88,7 +89,7 @@ export default function PainelProducao({
     return (
         <>
             <Head title="Painel de produção" />
-            <div className="flex flex-1 flex-col gap-5 p-4 md:p-6 print:p-0">
+            <div className="page-enter flex flex-1 flex-col gap-5 p-4 pb-24 md:p-7 md:pb-24 print:p-0">
                 <header className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between print:hidden">
                     <div>
                         <p className="text-sm font-medium text-primary">
@@ -183,7 +184,17 @@ function Coluna({
     setorId: number;
 }) {
     return (
-        <section className="grid content-start gap-3 rounded-xl bg-muted/40 p-3">
+        <section
+            className={cn(
+                'grid content-start gap-3 rounded-2xl border border-t-[3px] bg-card/60 p-4',
+                {
+                    enviado: 'border-t-sky-400',
+                    em_preparo: 'border-t-orange-400',
+                    pronto: 'border-t-emerald-400',
+                    entregue: 'border-t-slate-400',
+                }[coluna.status],
+            )}
+        >
             <div className="flex items-center justify-between">
                 <h2 className="font-semibold">{coluna.titulo}</h2>
                 <Badge variant="secondary">{itens.length}</Badge>

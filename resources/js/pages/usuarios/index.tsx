@@ -1,4 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
+import { useState } from 'react';
+import { normalizarBusca } from '@/lib/navegacao';
 import { ShieldCheck, UserPlus, Users } from 'lucide-react';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
@@ -45,6 +47,12 @@ export default function UsuariosIndex({
     usuarios: listaUsuarios,
     papeis,
 }: Props) {
+    const [busca, setBusca] = useState('');
+    const usuariosVisiveis = listaUsuarios.filter((usuario) =>
+        normalizarBusca(
+            `${usuario.name} ${usuario.email} ${usuario.papel}`,
+        ).includes(normalizarBusca(busca)),
+    );
     const nomesPapeis = Object.fromEntries(
         papeis.map((papel) => [papel.valor, papel.nome]),
     );
@@ -53,7 +61,7 @@ export default function UsuariosIndex({
         <>
             <Head title="Cadastro de usuários" />
 
-            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+            <div className="page-enter flex flex-1 flex-col gap-6 p-4 pb-24 md:p-7 md:pb-24">
                 <header className="grid gap-1">
                     <p className="text-sm font-medium text-primary">
                         Administração
@@ -202,7 +210,21 @@ export default function UsuariosIndex({
                             </div>
                         </div>
                         <div className="grid gap-3 md:grid-cols-2">
-                            {listaUsuarios.map((usuario) => (
+                            <Input
+                                aria-label="Buscar usuários"
+                                placeholder="Buscar na equipe por nome, e-mail ou função…"
+                                value={busca}
+                                onChange={(event) =>
+                                    setBusca(event.target.value)
+                                }
+                                className="bg-card md:col-span-2"
+                            />
+                            {usuariosVisiveis.length === 0 && (
+                                <p className="rounded-xl border border-dashed p-8 text-center text-sm text-muted-foreground md:col-span-2">
+                                    Nenhum usuário encontrado.
+                                </p>
+                            )}
+                            {usuariosVisiveis.map((usuario) => (
                                 <Card key={usuario.id} className="gap-3 py-4">
                                     <CardHeader className="px-4">
                                         <div className="flex items-start justify-between gap-3">

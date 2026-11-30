@@ -1,5 +1,9 @@
 import { Head, Link, useForm } from '@inertiajs/react';
-import { ArrowLeft, Users } from 'lucide-react';
+import { ArrowLeft, Search, Users } from 'lucide-react';
+import { useState } from 'react';
+import { Input } from '@/components/ui/input';
+import { normalizarBusca } from '@/lib/navegacao';
+import { cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { precoPorPorcao, type DadosVenda } from '@/lib/venda';
@@ -24,6 +28,25 @@ export default function ComandaShow({
     conta,
     pagamentos,
 }: ComandaPageProps) {
+    const [busca, setBusca] = useState('');
+    const [categoriaSelecionada, setCategoriaSelecionada] = useState<
+        number | null
+    >(null);
+    const categoriasVisiveis = categorias
+        .filter(
+            (categoria) =>
+                categoriaSelecionada === null ||
+                categoria.id === categoriaSelecionada,
+        )
+        .map((categoria) => ({
+            ...categoria,
+            itens: categoria.itens.filter((produto) =>
+                normalizarBusca(
+                    `${produto.nome} ${produto.descricao ?? ''}`,
+                ).includes(normalizarBusca(busca)),
+            ),
+        }))
+        .filter((categoria) => categoria.itens.length > 0);
     const formulario = useForm<NovoPedidoForm>({
         comanda: '',
         observacao: '',
@@ -168,7 +191,72 @@ export default function ComandaShow({
 
                 <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_24rem]">
                     <section className="grid content-start gap-6">
-                        {categorias.map((categoria) => (
+                        <div className="grid gap-3 rounded-2xl border bg-card p-4">
+                            <div className="relative">
+                                <Search className="absolute top-3 left-3 size-4 text-muted-foreground" />
+                                <Input
+                                    aria-label="Buscar produto no cardápio"
+                                    placeholder="O que a mesa vai pedir?"
+                                    value={busca}
+                                    onChange={(event) =>
+                                        setBusca(event.target.value)
+                                    }
+                                    className="h-10 bg-background pl-10"
+                                />
+                            </div>
+                            <div
+                                className="flex flex-wrap gap-2"
+                                role="group"
+                                aria-label="Filtrar categorias"
+                            >
+                                <button
+                                    type="button"
+                                    aria-pressed={categoriaSelecionada === null}
+                                    onClick={() =>
+                                        setCategoriaSelecionada(null)
+                                    }
+                                    className={cn(
+                                        'rounded-full px-3 py-2 text-xs font-medium',
+                                        categoriaSelecionada === null
+                                            ? 'bg-primary text-primary-foreground'
+                                            : 'bg-muted text-muted-foreground',
+                                    )}
+                                >
+                                    Todos os produtos
+                                </button>
+                                {categorias.map((categoria) => (
+                                    <button
+                                        key={categoria.id}
+                                        type="button"
+                                        aria-pressed={
+                                            categoriaSelecionada ===
+                                            categoria.id
+                                        }
+                                        onClick={() =>
+                                            setCategoriaSelecionada(
+                                                categoria.id,
+                                            )
+                                        }
+                                        className={cn(
+                                            'rounded-full px-3 py-2 text-xs font-medium transition-colors hover:bg-accent focus-visible:outline-2 focus-visible:outline-primary',
+                                            categoriaSelecionada ===
+                                                categoria.id
+                                                ? 'bg-primary text-primary-foreground hover:bg-primary/90'
+                                                : 'bg-muted text-muted-foreground',
+                                        )}
+                                    >
+                                        {categoria.nome}
+                                    </button>
+                                ))}
+                            </div>
+                        </div>
+                        {categoriasVisiveis.length === 0 && (
+                            <p className="rounded-2xl border border-dashed p-8 text-center text-sm text-muted-foreground">
+                                Nenhum produto encontrado. Tente outro nome ou
+                                categoria.
+                            </p>
+                        )}
+                        {categoriasVisiveis.map((categoria) => (
                             <div key={categoria.id} className="grid gap-3">
                                 <h2 className="text-lg font-semibold">
                                     {categoria.nome}
@@ -192,7 +280,7 @@ export default function ComandaShow({
                             </div>
                         ))}
                     </section>
-                    <aside className="grid content-start gap-4">
+                    <aside className="grid content-start gap-4 xl:sticky xl:top-24 xl:max-h-[calc(100dvh-7rem)] xl:overflow-y-auto xl:pr-1">
                         <NovoPedidoCard
                             formulario={formulario}
                             produtos={produtos}

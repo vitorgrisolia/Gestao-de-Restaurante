@@ -1,4 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
+import { useState } from 'react';
+import { normalizarBusca } from '@/lib/navegacao';
 import { ClipboardCheck, Download, PackagePlus, Scale } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -74,6 +76,12 @@ export default function EstoqueIndex({
     inventarioAberto,
     resumo,
 }: Props) {
+    const [buscaIngrediente, setBuscaIngrediente] = useState('');
+    const ingredientesVisiveis = ingredientes.filter((item) =>
+        normalizarBusca(`${item.nome} ${item.unidade_medida.sigla}`).includes(
+            normalizarBusca(buscaIngrediente),
+        ),
+    );
     const unidade = useForm({
         nome: '',
         sigla: '',
@@ -105,7 +113,7 @@ export default function EstoqueIndex({
         <>
             <Head title="Estoque e gestão" />
             <ErrosEstoque />
-            <div className="flex flex-1 flex-col gap-6 p-4 md:p-6">
+            <div className="page-enter flex flex-1 flex-col gap-6 p-4 pb-24 md:p-7 md:pb-24">
                 <header className="flex flex-wrap items-end justify-between gap-3">
                     <div>
                         <p className="text-sm font-medium text-primary">
@@ -570,7 +578,20 @@ export default function EstoqueIndex({
                         <CardTitle>Posição atual</CardTitle>
                     </CardHeader>
                     <CardContent className="grid gap-2">
-                        {ingredientes.map((i) => (
+                        <Input
+                            aria-label="Buscar ingredientes"
+                            placeholder="Buscar ingrediente ou unidade…"
+                            value={buscaIngrediente}
+                            onChange={(event) =>
+                                setBuscaIngrediente(event.target.value)
+                            }
+                        />
+                        {ingredientesVisiveis.length === 0 && (
+                            <p className="py-5 text-sm text-muted-foreground">
+                                Nenhum ingrediente encontrado.
+                            </p>
+                        )}
+                        {ingredientesVisiveis.map((i) => (
                             <div
                                 key={i.id}
                                 className="grid grid-cols-[1fr_auto_auto] gap-4 rounded-md border p-3"
