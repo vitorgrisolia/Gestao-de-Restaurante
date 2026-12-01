@@ -1,421 +1,219 @@
 # Gestão Restaurante
 
-Sistema web para apoiar a operação de um restaurante, começando pelo salão, mesas, comandas, cardápio e registro de pedidos. O projeto usa Laravel, React, Inertia e TypeScript e está sendo desenvolvido incrementalmente a partir da análise de negócio.
+## Navegação
 
-> **Estado atual:** os fluxos de salão, pedidos, produção e pagamento integral com fechamento da comanda estão funcionais. Pagamentos parciais, estoque, relatórios e integração fiscal pertencem às próximas fases.
+- [Funcionalidades](#funcionalidades)
+- [Acessos](#acessos)
+- [Fluxo de atendimento e regras](#fluxo-de-atendimento-e-regras)
+- [Tecnologias e requisitos](#tecnologias-e-requisitos)
+- [Instalação local](#instalação-local)
+- [Chat com IA local](#chat-com-ia-local)
+- [Backup e monitoramento](#backup-e-monitoramento)
+- [Estrutura e rotas](#estrutura-e-rotas)
+- [Testes e manutenção](#testes-e-manutenção)
+- [Pendências para implantação](#pendências-para-implantação)
+- [Licença](#licença)
 
-## Objetivo
+Aplicação web para salão, comandas, cardápio, pedidos, produção, pagamentos, caixa e estoque. Usa Laravel, React, Inertia e TypeScript, com permissões por papel e histórico das operações.
 
-Centralizar a operação do restaurante em uma aplicação responsiva que permita acompanhar mesas, abrir comandas, registrar a quantidade de pessoas, selecionar produtos e conservar os valores praticados no momento de cada pedido.
+Os módulos abaixo estão implementados no repositório. Emissão fiscal, funcionamento offline completo e homologação em impressora física continuam pendentes. A existência dos módulos não significa que uma instalação esteja homologada para produção.
 
-O produto completo pretende abranger salão, balcão, retirada, produção, contas, pagamentos, caixa, estoque, relatórios e integrações. Este documento separa o que já funciona do que ainda está planejado.
+### Funcionalidades
 
-## Funcionalidades implementadas
+| Área | Disponível |
+| --- | --- |
+| Visão geral | Resumos, indicadores, alertas de produção e reposição, filtros por área e atualização a cada 30 segundos, com pausa e atualização manual. |
+| Interface | Temas claro/escuro, menu por papel, busca de telas com `Ctrl + K` ou `Cmd + K`, layout responsivo e login em português. |
+| Salão | Setores, mesas, capacidade, estados, abertura de comanda com quantidade de pessoas, busca e filtros por setor/situação. Atualização a cada 15 segundos, com pausa. |
+| Cardápio | Cadastro, edição e exclusão protegida de categorias e produtos pelo proprietário; preço, descrição, imagem, disponibilidade, ordem e setor de produção. Busca de produtos e categorias. |
+| Pedidos | Seleção por categoria, busca, quantidades, observações, valores históricos, edição/remoção em rascunho, envio à produção e cancelamento com motivo, responsável e horário. |
+| Modalidades de venda | Preço por unidade, pessoa ou peso digitado pelo funcionário. Excesso de carne opcional, com escolha de cobrança e valor informado. |
+| Produção | Cozinha/bar, etapas recebido/em preparo/pronto/entregue, responsáveis, horários, atrasos e controle de impressão/reimpressão. |
+| Conta | Subtotal, serviço, couvert, desconto, acréscimo, divisão por pessoa/item/valor, pagamentos parciais, múltiplas formas, saldo e troco em dinheiro. |
+| Caixa | Abertura, fechamento com saldo de dinheiro e resumo por forma de pagamento, recebimentos e estornos auditados. |
+| Estoque | Ingredientes, unidades, ficha técnica, entradas, perdas, ajustes, custo médio, baixa na produção, inventários, relatório CSV com datas e busca de ingredientes. |
+| Equipe | Cadastro/listagem pelo proprietário e busca por nome, e-mail ou papel. Atualização do próprio perfil e proteção da exclusão de contas com histórico. |
+| Infraestrutura | Backup/restauração locais de SQLite com checksum, validação de integridade na criação, retenção, agendamento e monitoramento. |
+| Assistente | Chat em painel dentro do sistema, exclusivo do proprietário, com IA local via Ollama e processamento em segundo plano. |
 
-### Autenticação
+O endereço inicial redireciona para a visão geral. Quem não estiver autenticado passa pelo login.
 
-- login, logout e verificação de e-mail;
-- recuperação e alteração de senha;
-- autenticação em dois fatores e passkeys;
-- edição e exclusão do perfil.
+### Acessos
 
-### Papéis de usuário
+| Papel | Permissões principais |
+| --- | --- |
+| Proprietário | Cadastros administrativos, salão, pedidos, produção, caixa, estoque, monitoramento e chat de gestão. |
+| Gerente | Gestão do salão e operação de pedidos, produção, pagamentos, caixa e estoque. |
+| Caixa | Abertura de comandas, pedidos, recebimentos e operação do caixa. |
+| Atendente | Abertura de comandas e registro de pedidos. |
+| Cozinha | Painel de produção e atualização das etapas dos itens. |
+| Estoque | Operação de estoque, inventários e relatório. |
 
-| Papel        | Acesso implementado atualmente                   |
-| ------------ | ------------------------------------------------ |
-| Proprietário | Gerencia salão, cardápio, usuários e pagamentos  |
-| Gerente      | Gerencia salão, pedidos e recebe pagamentos      |
-| Caixa        | Abre comandas, registra pedidos e recebe valores |
-| Atendente    | Abre comandas e registra pedidos                 |
-| Cozinha      | Opera o painel e atualiza o preparo dos itens    |
-| Estoque      | Reservado para o futuro módulo de estoque        |
+O CRUD administrativo de cardápio, setores de produção, ingredientes e unidades é exclusivo do proprietário, assim como o cadastro de usuários. As autorizações são verificadas no servidor, inclusive no acesso direto às rotas. Consulte `app/PapelUsuario.php`, Form Requests, controllers e policies para as regras de cada ação.
 
-As permissões ainda são regras simples no enum `PapelUsuario`. Capacidades granulares fazem parte do roadmap.
+O cadastro público está desativado. A exclusão do próprio perfil exige senha, preserva contas com histórico e impede remover o último proprietário. Ainda não existe interface para editar, desativar ou excluir outros usuários.
 
-### Salão, mesas e comandas
+### Fluxo de atendimento e regras
 
-- cadastro e alteração de setores e mesas;
-- capacidade, identificação e setor de cada mesa;
-- mapa visual e responsivo do salão;
-- estados livre, ocupada, reservada e aguardando pagamento;
-- abertura de comanda apenas em mesa livre;
-- registro do usuário, horário e quantidade de pessoas;
-- transação e bloqueio para impedir duas comandas ativas na mesma mesa;
-- mudança automática da mesa para ocupada;
-- acesso à comanda clicando em uma mesa ocupada.
+1. Abra o caixa antes de receber pagamentos.
+2. No salão, escolha uma mesa livre e informe a quantidade de pessoas.
+3. Na comanda, selecione produtos, quantidades, peso quando aplicável e observações. Confira o adicional de carne, se houver.
+4. Registre o pedido em rascunho. Os preços são consultados no servidor e gravados com o nome histórico do produto.
+5. Envie à produção. A ficha técnica gera a baixa de estoque; estoque insuficiente bloqueia o envio inteiro. Saldo negativo não é permitido.
+6. Acompanhe recebido, em preparo, pronto e entregue. Itens enviados deixam de aceitar edição de rascunho.
+7. Confira a conta e registre os pagamentos. A mesa é liberada automaticamente quando a comanda é quitada.
 
-### Cardápio
+Regras que afetam a operação:
 
-- categorias com nome, descrição, ativação e ordem;
-- produtos com nome, descrição, preço, imagem, disponibilidade e ordem;
-- valores armazenados em centavos;
-- dados demonstrativos para entradas, pratos, bebidas e sobremesas;
-- models, factories, seeders e testes.
+- Uma mesa não pode ter duas comandas ativas. Operações financeiras e de estoque usam transações e proteções contra repetição.
+- Itens cancelados não entram na cobrança. Na divisão por itens, itens cancelados ou já pagos são rejeitados. Serviço, couvert e outros ajustes podem deixar saldo após o pagamento dos produtos.
+- Cancelar devolve ingredientes somente dos itens ainda não preparados. Nos demais, o consumo é reconhecido como perda com novos lançamentos; a baixa original permanece no histórico.
+- O estorno exige caixa aberto e entra no caixa atualmente aberto. Uma comanda fechada só pode ser reaberta se a mesa estiver livre e sem outro atendimento ativo.
+- No inventário, a contagem informada representa o estoque no início do inventário. O ajuste é `contagem − saldo inicial`, aplicado sobre o saldo atual para preservar movimentos posteriores. Se a contagem física ocorrer depois de vendas ou entradas, considere esses movimentos antes de informar o valor. A tela exige confirmação dessa referência e permite recontagem.
+- Dinheiro é armazenado em centavos. Totais e permissões são definidos no servidor.
 
-O proprietário possui uma tela administrativa para cadastrar categorias e itens, definir preço, descrição, imagem, ordem, situação e disponibilidade. Os dados demonstrativos continuam disponíveis pelos seeders.
+### Tecnologias e requisitos
 
-- edição e exclusão protegida de categorias e itens pelo proprietário;
+- PHP **8.4.1 ou superior** para as dependências instaladas; desenvolvimento validado com PHP 8.5. O requisito `^8.3` do `composer.json` sozinho não garante compatibilidade com o conjunto instalado.
+- Composer 2; Node.js 22 e npm para as ferramentas do frontend.
+- Laravel 13, Fortify, Wayfinder, Inertia Laravel/React 3, React 19, TypeScript e Tailwind CSS 4.
+- Radix UI, Lucide, Vite Plus/Vite 8, PHPUnit 12, Vitest, Pint e PHPStan/Larastan.
+- SQLite para desenvolvimento e testes padrão. MySQL/PostgreSQL exigem configuração, backup próprio e validação no banco escolhido.
+- Escrita em `storage/` e `bootstrap/cache/`. Para SQLite, também no arquivo e diretório do banco.
+- Ollama e modelo local são opcionais, necessários apenas para o chat.
 
-### Administração de usuários
+### Instalação local
 
-- tela exclusiva do proprietário;
-- cadastro de nome, e-mail, senha inicial e papel de acesso;
-- papéis disponíveis: proprietário, gerente, caixa, atendente, cozinha e estoque;
-- senha armazenada com hash;
-- conta criada como verificada e pronta para entrar;
-- listagem da equipe cadastrada;
-- proteção das rotas mesmo quando acessadas diretamente.
+Execute na raiz do projeto. No Windows, use PowerShell e confira se `php`, `composer`, `node` e `npm` apontam para versões compatíveis. PHP 8.2 não atende ao projeto; use o PHP compatível do Herd ou ajuste o `PATH` da sessão.
 
-### Pedidos
+```powershell
+php --version
+node --version
+composer install
+composer check-platform-reqs
 
-- tela da comanda com mesa e quantidade de pessoas;
-- cardápio organizado por categoria;
-- seleção de quantidade e observação por item;
-- observação geral do pedido;
-- cálculo visual de subtotais e total;
-- envio transacional do pedido e dos itens para produção;
-- bloqueio de reenvio e de alterações após o envio;
-- cancelamento com motivo obrigatório, responsável e horário;
-- exclusão dos itens cancelados do total da comanda;
-- gravação inicial como rascunho;
-- histórico dos pedidos da comanda;
-- registro do usuário responsável;
-- preservação histórica do nome e preço unitário;
-- validação de produto existente e disponível;
-- rejeição de pedido vazio ou feito em comanda fechada;
-- criação transacional de pedido e itens;
-- consulta do preço no servidor, ignorando preços enviados pelo navegador.
+# Apenas em uma instalação nova; mantém arquivos existentes.
+if (-not (Test-Path .env)) {
+    Copy-Item .env.example .env
+    php artisan key:generate --no-interaction
+}
+if (-not (Test-Path database/database.sqlite)) {
+    New-Item database/database.sqlite -ItemType File | Out-Null
+}
+```
 
-Estados já modelados:
+Configure localmente a conexão SQLite, o caminho do banco, o endereço da aplicação e o serviço de e-mail quando necessário. Não versione arquivos de ambiente ou segredos. Não gere outra chave de aplicação sobre uma instalação existente.
+
+```powershell
+php artisan migrate --no-interaction
+npm ci
+npm run build
+
+# Opcional: somente em banco de demonstração.
+php artisan db:seed --no-interaction
+
+# Iniciar o ambiente de desenvolvimento.
+composer run dev
+```
+
+O seeder cria um proprietário e dados demonstrativos de salão, cardápio, cozinha e bar. As definições estão em `database/seeders/`. Não o execute sobre dados de cliente: ele atualiza registros existentes e redefine a senha da conta demonstrativa. Seu uso em produção é bloqueado.
+
+O endereço e a porta aparecem no terminal ao iniciar o servidor. A primeira conta real de proprietário precisa ser provisionada de forma controlada na implantação; não há assistente de instalação nem cadastro público para isso.
+
+Docker Desktop pode ser usado como alternativa. O repositório não fornece uma stack Docker de produção pronta. A imagem PHP escolhida precisa atender aos requisitos acima. Não compartilhe o mesmo `node_modules` entre instalações Windows e Linux: bindings nativos do Vite Plus dependem da plataforma.
+
+### Chat com IA local
+
+O proprietário abre o **Chat de gestão** sem sair da tela atual. O servidor calcula recebimentos do período, itens mais pedidos e posição atual dos ingredientes no mínimo ou abaixo. O chat consulta esses dados; não executa SQL nem altera registros. As respostas podem conter erros e devem ser conferidas com os relatórios.
+
+O modelo padrão configurado é `qwen3:4b-instruct`. Baixe-o no Ollama antes de usar:
+
+```powershell
+ollama pull qwen3:4b-instruct
+```
+
+As opções são `OLLAMA_URL` e `OLLAMA_MODELO`, definidas em `config/services.php`. O endereço padrão é local; em Docker, usa `host.docker.internal`. O código aceita somente os endereços locais previstos e rejeita modelos identificados como cloud. Esse fluxo não tem chave de API paga configurada; a inferência usa o computador que executa o Ollama.
+
+O worker precisa acessar o mesmo banco e o mesmo armazenamento de cache da aplicação:
+
+```powershell
+php artisan queue:work assistente --queue=assistente --tries=1 --timeout=120
+```
+
+`composer run dev` já inclui esse processo no desenvolvimento. Na implantação, mantenha-o como serviço supervisionado. As consultas retornam um identificador, são acompanhadas pelo chat e têm prazo de resposta; a requisição HTTP não fica aberta durante toda a geração. Usar Codex com Ollama é uma configuração separada do chat do restaurante.
+
+### Backup e monitoramento
+
+```powershell
+php artisan backup:criar --manter=15 --no-interaction
+php artisan sistema:verificar --no-interaction
+php artisan schedule:list --no-interaction
+```
+
+O backup local suporta **somente SQLite**. Os arquivos ficam em `storage/app/private/backups/`, acompanhados dos metadados de checksum. A criação usa `VACUUM INTO` e publica o backup após validar sua integridade. Preserve arquivos enviados, configurações e chaves em uma rotina própria: o comando copia o banco, não a aplicação inteira.
+
+`routes/console.php` prevê backup diário às 03h00 e verificação de saúde a cada hora, no fuso configurado da aplicação. É necessário manter o agendador ativo: `php artisan schedule:work` em desenvolvimento ou uma tarefa do sistema na implantação.
+
+Para restaurar, consulte `php artisan backup:restaurar --help`. O comando recebe o nome de um arquivo do diretório de backups e exige `--force`, pois substitui o banco atual. Pare os processos que gravam no banco, preserve uma cópia atual e teste o procedimento em ambiente separado antes de uma restauração real. O estado de manutenção anterior é preservado.
+
+O proprietário pode consultar `GET /monitoramento`. Banco indisponível, armazenamento sem escrita, jobs falhos ou ausência de backup SQLite válido e recente geram atenção/HTTP 503. Em MySQL/PostgreSQL, backup externo não verificado aparece como aviso separado e, sozinho, não derruba a disponibilidade. Configure e confira o backup nativo desses bancos.
+
+### Estrutura e rotas
 
 ```text
-rascunho → enviado → em_preparo → pronto → entregue
-                                      ↘ cancelado
+app/Actions/             Regras de pedidos, conta, estoque, caixa e assistente
+app/Http/Controllers/    Entrada HTTP e páginas Inertia
+app/Http/Requests/       Validação e autorização
+app/Models/              Entidades e relacionamentos
+app/Policies/            Autorizações do domínio
+app/Jobs/                Processamento do assistente
+app/Console/Commands/    Backup, restauração e saúde
+database/                Migrations, factories e seeders
+resources/js/pages/      Visão geral, salão, comandas e administração
+resources/js/components/ Componentes compartilhados e chat
+resources/js/lib/        Formatação, vendas e navegação por papel
+resources/css/app.css    Tema e estilos compartilhados
+routes/                  Rotas web, configurações e agendamento
+tests/                   Testes PHP de domínio e fluxos HTTP
 ```
 
-O envio, o cancelamento e o acompanhamento da produção estão ligados à interface, com responsáveis, horários e controle de reimpressão.
+As entidades principais são usuários, setores, mesas, comandas, pedidos, itens, pagamentos, caixas, ingredientes, fichas técnicas, movimentações e inventários. Chaves estrangeiras preservam os vínculos de auditoria.
 
-### Pagamento e fechamento
+As páginas operacionais são `/dashboard`, `/salao`, `/comandas/{comanda}`, `/producao`, `/caixas`, `/cardapio`, `/usuarios` e `/estoque`. Exigem autenticação, verificação de e-mail e autorização para a ação. O relatório fica em `/estoque/relatorio.csv`; a configuração da conta, em `/settings/profile` e `/settings/security`. Para a lista completa, execute `php artisan route:list --except-vendor --no-interaction`.
 
-- resumo com número de pedidos, pessoas e valor total da comanda;
-- formas de pagamento: dinheiro, Pix, cartão de débito e cartão de crédito;
-- recebimento permitido somente a proprietário, gerente e caixa;
-- total calculado no servidor com os preços históricos dos itens;
-- itens cancelados excluídos da cobrança;
-- registro do valor, forma, responsável e horário do pagamento;
-- bloqueio de pagamento duplicado ou de comanda sem itens cobráveis;
-- fechamento da comanda e liberação automática da mesa;
-- pagamento, fechamento e liberação executados na mesma transação.
-
-## Fluxo disponível
-
-1. Entre no sistema e acesse **Salão e mesas**.
-2. Clique em uma mesa livre.
-3. Informe a quantidade de pessoas e abra a comanda.
-4. Clique novamente na mesa, agora ocupada.
-5. Selecione produtos, quantidades e observações.
-6. Confira os respectivos valores e o total.
-7. Registre o pedido.
-8. O servidor consulta os preços oficiais e salva pedido e itens.
-9. O pedido aparece no histórico da comanda.
-10. Confira o total acumulado em **Fechamento da comanda**.
-11. Selecione a forma de pagamento e confirme o recebimento.
-12. O sistema registra o pagamento, fecha a comanda e libera a mesa.
-13. A tela retorna automaticamente ao mapa do salão.
-
-## Regras de negócio aplicadas
-
-- uma mesa não pode ter duas comandas ativas;
-- apenas uma mesa ativa e livre pode ser aberta;
-- a comanda registra responsável, horário e quantidade de pessoas;
-- somente papéis autorizados gerenciam o salão ou registram pedidos;
-- um pedido deve possuir pelo menos um item;
-- a quantidade de cada item deve estar entre 1 e 99;
-- um produto aparece uma única vez no mesmo pedido;
-- produtos indisponíveis não podem ser vendidos;
-- pedidos só entram em comandas abertas;
-- o navegador não controla o preço persistido;
-- itens guardam nome e preço históricos;
-- valores monetários são inteiros em centavos;
-- abertura de comanda e criação de pedido usam transações;
-- somente proprietário, gerente e caixa recebem pagamentos;
-- o valor pago é calculado pelo servidor e ignora itens cancelados;
-- comandas vazias, fechadas ou canceladas não podem ser pagas;
-- pagamento, fechamento da comanda e liberação da mesa são atômicos;
-- chaves estrangeiras protegem o histórico financeiro e operacional.
-
-## Tecnologias
-
-### Backend
-
-- PHP 8.3 ou superior; ambiente atual validado com PHP 8.5;
-- Laravel 13, Fortify, Wayfinder e Inertia Laravel 3;
-- Eloquent ORM e SQLite local;
-- PHPUnit 12, Larastan/PHPStan e Laravel Pint.
-
-### Frontend
-
-- React 19, TypeScript e Inertia React 3;
-- Tailwind CSS 4;
-- Radix UI, padrão shadcn/ui e Lucide React;
-- Vite Plus/Vite 8.
-
-### Ambiente
-
-- Docker Desktop;
-- imagem `composer:2` para PHP, Composer, Artisan e servidor;
-- Node.js e npm instalados no contêiner durante o build.
-
-## Arquitetura
-
-```text
-app/
-├── Actions/          Regras transacionais: AbrirComanda, CriarPedido e FinalizarComanda
-├── Http/
-│   ├── Controllers/  Entrada HTTP e páginas Inertia
-│   └── Requests/     Autorização, validação e mensagens
-├── Models/           Entidades e relacionamentos Eloquent
-├── Policies/         Autorizações do salão
-└── *.php              Enums de papéis, estados e status
-
-database/
-├── factories/        Dados para testes
-├── migrations/       Estrutura e integridade do banco
-└── seeders/          Usuário, salão, mesas e cardápio demonstrativos
-
-resources/js/
-├── components/       Componentes compartilhados
-├── layouts/          Layouts do sistema
-├── pages/
-│   ├── comandas/show.tsx
-│   └── salao/index.tsx
-├── routes/           Rotas TypeScript geradas pelo Wayfinder
-└── types/            Tipos compartilhados
-
-tests/
-├── Feature/          Fluxos HTTP, segurança, persistência e models
-└── Unit/             Lógica isolada
-```
-
-- **Form Requests:** autorização e validação.
-- **Controllers:** coordenação HTTP e respostas Inertia.
-- **Actions:** regras transacionais e concorrência.
-- **Models:** casts, relações e comportamento de domínio.
-- **React:** interação e apresentação; nunca define o preço persistido.
-
-## Banco de dados
-
-| Tabela                      | Responsabilidade                                   |
-| --------------------------- | -------------------------------------------------- |
-| `users`                     | Usuários, credenciais e papel                      |
-| `setores_salao`             | Ambientes do restaurante                           |
-| `mesas`                     | Capacidade, setor, estado e ativação               |
-| `comandas`                  | Atendimento de uma mesa                            |
-| `categorias_cardapio`       | Organização do cardápio                            |
-| `itens_cardapio`            | Produtos, preços e disponibilidade                 |
-| `pedidos`                   | Pedidos vinculados à comanda                       |
-| `pedido_itens`              | Quantidade, preço histórico, status e cancelamento |
-| `pagamentos`                | Valor, forma, responsável e horário do recebimento |
-| `sessions`, `cache`, `jobs` | Infraestrutura Laravel                             |
-| `passkeys`                  | Credenciais de passkey                             |
-
-```text
-SetorSalao  1 ── N Mesa
-Mesa         1 ── N Comanda
-Comanda      1 ── N Pedido
-Comanda      1 ── N Pagamento
-Pedido       1 ── N PedidoItem
-Categoria    1 ── N ItemCardapio
-ItemCardapio 1 ── N PedidoItem
-```
-
-## Rotas operacionais
-
-Todas exigem autenticação e e-mail verificado.
-
-| Método    | Caminho                          | Finalidade                 |
-| --------- | -------------------------------- | -------------------------- |
-| GET       | `/dashboard`                     | Visão geral                |
-| GET       | `/salao`                         | Mapa do salão              |
-| POST      | `/setores-salao`                 | Cadastrar setor            |
-| PUT/PATCH | `/setores-salao/{setor}`         | Alterar setor              |
-| POST      | `/mesas`                         | Cadastrar mesa             |
-| PUT/PATCH | `/mesas/{mesa}`                  | Alterar mesa               |
-| POST      | `/comandas`                      | Abrir comanda              |
-| GET       | `/comandas/{comanda}`            | Tela da comanda            |
-| POST      | `/comandas/{comanda}/pedidos`    | Registrar pedido           |
-| POST      | `/comandas/{comanda}/pagamentos` | Pagar e fechar comanda     |
-| GET       | `/cardapio`                      | Administração do cardápio  |
-| POST      | `/categorias-cardapio`           | Cadastrar categoria        |
-| POST      | `/itens-cardapio`                | Cadastrar item do cardápio |
-| GET       | `/usuarios`                      | Administração de usuários  |
-| POST      | `/usuarios`                      | Cadastrar usuário          |
-
-## Instalação com Docker Desktop
-
-Execute no PowerShell.
+### Testes e manutenção
 
 ```powershell
-cd C:\Users\griso\Documents\projetos\GestaoRestaurante
+php artisan test --compact --no-interaction
+npm exec -- vp test run resources/js/lib/navegacao.test.ts
+npm run types:check
+npm run check
+php vendor/bin/phpstan analyse --no-progress
 
-# Dependências PHP
-docker run --rm -v "${PWD}:/app" -w /app composer:2 sh -lc "composer install"
+# Depois de alterar PHP.
+php vendor/bin/pint --dirty --format agent
 
-# Ambiente e banco
-Copy-Item .env.example .env
-New-Item database/database.sqlite -ItemType File -Force
-docker run --rm -v "${PWD}:/app" -w /app composer:2 php artisan key:generate
-docker run --rm -v "${PWD}:/app" -w /app composer:2 php artisan migrate --seed
+# Depois de alterar o frontend.
+npm run build
 
-# Dependências e build frontend
-docker run --rm -v "${PWD}:/app" -w /app composer:2 sh -lc "apk add --no-cache nodejs npm && npm ci && npm run build"
-
-# Servidor: primeira execução
-docker run --name gestao-restaurante-app -d -p 8000:8000 -v "${PWD}:/app" -w /app composer:2 php artisan serve --host=0.0.0.0 --port=8000
+# Regenerar rotas TypeScript quando necessário.
+php artisan wayfinder:generate --with-form --no-interaction
 ```
 
-Se `.env` e `database/database.sqlite` já existirem, não os recrie para não perder configurações ou dados.
+A suíte PHP padrão usa SQLite em memória e dublês de serviços externos. Ela não comprova concorrência em MySQL/PostgreSQL, homologação fiscal, impressão física ou tempo de resposta de um modelo real. O teste frontend verifica navegação por papel e normalização da busca. Valide o banco e a infraestrutura escolhidos antes de instalar no cliente.
 
-Próximas execuções:
+Se houver erro de escrita em views ou logs nos testes, confira as permissões de `storage/`; não desative testes. Se a interface continuar antiga após o build, recarregue com `Ctrl + F5`.
 
-```powershell
-docker start gestao-restaurante-app
-```
+### Pendências para implantação
 
-Acesse `http://localhost:8000`.
+- Emissão fiscal ainda não implementada/homologada, inclusive para operação no Distrito Federal. É preciso definir documento e provedor com a contabilidade e validar certificado, credenciamento e fluxo de emissão.
+- Sem operação offline completa nem sincronização de pedidos. Com o servidor em outra loja, o restaurante depende da conexão com ele.
+- Layout térmico de 80 mm e controle de impressão existem; falta homologação com equipamento físico.
+- Uma empresa e uma unidade; sem delivery, marketplaces, reservas ou multiunidade implementados.
+- Sem interface de administração completa do ciclo de vida dos usuários.
+- A infraestrutura de produção depende de provisionamento, HTTPS, segredos, e-mail, serviços de fila/agendador, backup externo à máquina e restauração testada. `artisan serve` é para desenvolvimento.
+- O workflow de CI ainda declara PHP 8.3, abaixo do requisito das dependências instaladas. Precisa ser alinhado antes de confiar nessa execução.
 
-```powershell
-# Parar
-docker stop gestao-restaurante-app
+### Licença
 
-# Logs
-docker logs -f gestao-restaurante-app
-```
-
-## Usuário demonstrativo
-
-| Campo  | Valor                           |
-| ------ | ------------------------------- |
-| E-mail | `proprietario@restaurante.test` |
-| Senha  | `password`                      |
-| Papel  | Proprietário                    |
-
-Use essas credenciais somente em desenvolvimento.
-
-## Dados demonstrativos
-
-- setores **Salão principal** e **Varanda**;
-- quatro mesas por setor;
-- categorias **Entradas**, **Pratos**, **Bebidas** e **Sobremesas**;
-- oito produtos demonstrativos;
-- um usuário proprietário.
-
-Comandas e pedidos não são criados automaticamente, pois representam operação real.
-
-## Comandos úteis
-
-```powershell
-# Novas migrations
-docker exec gestao-restaurante-app php artisan migrate
-
-# Limpar caches
-docker exec gestao-restaurante-app php artisan optimize:clear
-
-# Regenerar rotas TypeScript; --with-form é obrigatório
-docker exec gestao-restaurante-app php artisan wayfinder:generate --with-form --no-interaction
-
-# Recompilar frontend
-docker run --rm -v "${PWD}:/app" -w /app composer:2 sh -lc "apk add --no-cache nodejs npm && npm run build"
-```
-
-Após alterações visuais, use `Ctrl + F5` caso o navegador mantenha arquivos antigos.
-
-## Testes e qualidade
-
-```powershell
-# Testes PHP
-docker run --rm -v "${PWD}:/app" -w /app composer:2 php artisan test --compact
-
-# Teste específico
-docker run --rm -v "${PWD}:/app" -w /app composer:2 php artisan test --compact tests/Feature/PedidoControllerTest.php
-
-# Formatação PHP
-docker run --rm -v "${PWD}:/app" -w /app composer:2 sh -lc "vendor/bin/pint --dirty --format agent"
-
-# Análise estática PHP
-docker run --rm -v "${PWD}:/app" -w /app composer:2 sh -lc "vendor/bin/phpstan analyse --no-progress"
-
-# Frontend: lint e tipos
-docker run --rm -v "${PWD}:/app" -w /app composer:2 sh -lc "apk add --no-cache nodejs npm && npm run check && npm run types:check"
-```
-
-## Segurança e integridade
-
-- CSRF, hash de senhas, verificação de e-mail, 2FA e passkeys;
-- autorização por papel, Form Requests e policies existentes;
-- validação server-side com mensagens em português;
-- mass assignment controlado por `Fillable`;
-- Eloquent e parâmetros vinculados;
-- transações e `lockForUpdate()`;
-- preço definido exclusivamente no servidor;
-- histórico protegido por chaves estrangeiras.
-
-Antes da produção ainda são necessários HTTPS, gestão de segredos, backups automáticos, restauração testada, monitoramento, auditoria completa, revisão LGPD e permissões granulares.
-
-## Roadmap
-
-### Salão, cardápio e pedidos
-
-- [x] autenticação e papéis iniciais;
-- [x] setores, mesas e mapa visual;
-- [x] abertura segura da comanda com quantidade de pessoas;
-- [x] categorias e itens do cardápio no domínio e banco;
-- [x] registro de pedido com valores históricos;
-- [x] tela de seleção, observações, totais e histórico;
-- [x] administração visual para cadastrar categorias e itens;
-- [x] cadastro de usuários e papéis pelo proprietário;
-- [x] alterar e remover itens em rascunho;
-- [x] enviar à produção e cancelar com auditoria.
-
-### Produção
-
-- [x] setores de cozinha e bar, com CRUD exclusivo do proprietário;
-- [x] painel recebido/em preparo/pronto/entregue;
-- [x] responsáveis, horários e pedidos atrasados;
-- [x] reenvio e impressão sem duplicidade.
-
-### Conta, pagamentos e caixa
-
-- [x] subtotal, serviço, couvert, desconto e acréscimo;
-- [x] divisão por pessoa, item ou valor;
-- [x] múltiplos pagamentos, saldo e troco;
-- [x] pagamento integral com valor calculado no servidor;
-- [x] quitação e liberação automática da mesa;
-- [x] abertura, fechamento e estorno de caixa.
-
-### Estoque e gestão
-
-- [x] ficha técnica, ingredientes e unidades;
-- [x] entradas, perdas, ajustes e inventário;
-- [x] baixa automática e custos;
-- [x] relatórios, exportações e auditoria.
-
-### Infraestrutura e integrações
-
-- [ ] impressão térmica homologada _(layout térmico de 80 mm, confirmação e idempotência implementados; falta homologar no equipamento físico)_;
-- [x] backup, restauração e monitoramento;
-- [ ] integração fiscal após validação contábil e homologação;
-- [ ] delivery, marketplaces, reservas e multiunidade em fases futuras.
-
-## Limitações atuais
-
-- uma empresa e uma unidade;
-- sem operação offline completa;
-- sem edição ou exclusão de usuários pela interface;
-- sem pagamento parcial, divisão da conta, troco, desconto ou taxa de serviço;
-- sem estoque, relatórios ou emissão fiscal;
-- ainda não pronto para produção comercial.
-
-## Licença
-
-O código-base do Laravel Starter Kit usa a licença MIT. Antes de distribuição comercial, revise dependências, ativos e a licença final do produto.
+O projeto deriva do Laravel React Starter Kit, cujo `composer.json` declara MIT. Antes de distribuir o produto, revise a licença final e as licenças das dependências e dos ativos usados.
