@@ -8,11 +8,37 @@ use App\Models\Mesa;
 use App\Models\User;
 use App\PapelUsuario;
 use Illuminate\Foundation\Testing\LazilyRefreshDatabase;
+use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
 class ComandaControllerTest extends TestCase
 {
     use LazilyRefreshDatabase;
+
+    /** @return array<string, array{bool}> */
+    public static function formatosDeRequisicao(): array
+    {
+        return ['json' => [true], 'formulario' => [false]];
+    }
+
+    #[DataProvider('formatosDeRequisicao')]
+    public function test_rejeita_chaves_aninhadas_excessivas_com_413_sem_abrir_comanda(bool $json): void
+    {
+        config(['app.debug' => false]);
+
+        $dados = array_fill(0, 256, 'valor');
+
+        for ($nivel = 0; $nivel < 128; $nivel++) {
+            $dados = [str_repeat('a', 1024) => $dados];
+        }
+
+        $resposta = $json
+            ? $this->postJson(route('comandas.store'), $dados)
+            : $this->post(route('comandas.store'), $dados);
+
+        $resposta->assertStatus(413);
+        $this->assertDatabaseCount('comandas', 0);
+    }
 
     public function test_atendente_abre_uma_mesa_livre(): void
     {

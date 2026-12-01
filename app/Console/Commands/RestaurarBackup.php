@@ -23,7 +23,17 @@ class RestaurarBackup extends Command
             $this->error('Restauração local disponível somente para SQLite.');
 
             return self::FAILURE;
-        }$nome = basename((string) $this->argument('arquivo'));
+        }
+
+        $arquivo = $this->argument('arquivo');
+
+        if (! is_string($arquivo) || $arquivo === '') {
+            $this->error('Informe o nome do arquivo de backup.');
+
+            return self::FAILURE;
+        }
+
+        $nome = basename($arquivo);
         $backup = storage_path('app/private/backups/'.$nome);
         $metadados = $backup.'.json';
         if (! is_file($backup) || ! is_file($metadados)) {

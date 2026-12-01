@@ -37,12 +37,20 @@ class InstallFeaturesCommand extends Command
             return self::SUCCESS;
         }
 
+        $answersOption = $this->option('answers');
+
+        if ($answersOption !== null && ! is_string($answersOption)) {
+            $this->error('Informe as respostas como texto JSON.');
+
+            return self::FAILURE;
+        }
+
         /** @var Script $script */
         $script = require base_path('chisel.php');
 
-        $providedAnswers = $this->option('answers') === null
+        $providedAnswers = $answersOption === null
             ? []
-            : json_decode((string) $this->option('answers'), true, 512, JSON_THROW_ON_ERROR);
+            : json_decode($answersOption, true, 512, JSON_THROW_ON_ERROR);
 
         $answers = $script
             ->collectAnswers()

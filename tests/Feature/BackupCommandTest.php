@@ -16,6 +16,13 @@ class BackupCommandTest extends TestCase
 {
     use LazilyRefreshDatabase;
 
+    public function test_rejeita_nome_de_backup_que_nao_seja_texto_sem_restaurar(): void
+    {
+        $this->artisan('backup:restaurar', ['arquivo' => ['teste.sqlite'], '--force' => true])
+            ->expectsOutput('Informe o nome do arquivo de backup.')
+            ->assertFailed();
+    }
+
     public function test_resumo_reutiliza_verificacao_de_backup_grande_e_monitoramento_revalida(): void
     {
         $this->freezeTime();
