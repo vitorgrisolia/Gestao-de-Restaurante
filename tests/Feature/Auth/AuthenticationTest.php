@@ -6,11 +6,52 @@ use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\RateLimiter;
 use Laravel\Fortify\Features;
+use ParagonIE\ConstantTime\Base64UrlSafe;
 use Tests\TestCase;
 
 class AuthenticationTest extends TestCase
 {
     use RefreshDatabase;
+
+    public function test_opcoes_de_chave_de_acesso_criam_desafio_sem_autenticar(): void
+    {
+        config(['passkeys.relying_party_id' => 'restaurante.example.test']);
+
+        $this->getJson(route('passkey.login-options'))
+            ->assertOk()
+            ->assertJsonPath('options.rpId', 'restaurante.example.test')
+            ->assertJsonStructure(['options' => ['challenge', 'timeout']])
+            ->assertSessionHas('passkey.verification_options');
+
+        $this->assertGuest();
+    }
+
+    public function test_chave_de_acesso_com_tamanho_cbor_excessivo_retorna_422_sem_autenticar(): void
+    {
+        $authenticatorData = str_repeat("\0", 32)."\x81\x00\x00\x00\x01\x5b\x7f\xff\xff\xff\xff\xff\xff\xff";
+        $clientData = json_encode([
+            'type' => 'webauthn.get',
+            'challenge' => Base64UrlSafe::encodeUnpadded('desafio-de-teste'),
+            'origin' => 'https://restaurante.example.test',
+        ], JSON_THROW_ON_ERROR);
+        $credentialId = Base64UrlSafe::encodeUnpadded('credencial-de-teste');
+
+        $this->postJson(route('passkey.login'), [
+            'credential' => [
+                'id' => $credentialId,
+                'rawId' => $credentialId,
+                'type' => 'public-key',
+                'response' => [
+                    'clientDataJSON' => Base64UrlSafe::encodeUnpadded($clientData),
+                    'authenticatorData' => Base64UrlSafe::encodeUnpadded($authenticatorData),
+                    'signature' => Base64UrlSafe::encodeUnpadded('assinatura-invalida'),
+                    'userHandle' => null,
+                ],
+            ],
+        ])->assertUnprocessable()->assertJsonValidationErrors(['credential' => 'Invalid credential format.']);
+
+        $this->assertGuest();
+    }
 
     public function test_login_screen_can_be_rendered()
     {
