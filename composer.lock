@@ -4,7 +4,7 @@
         "Read more about it at https://getcomposer.org/doc/01-basic-usage.md#installing-dependencies",
         "This file is @generated automatically"
     ],
-    "content-hash": "d5387b838ccd8958aaa846d166ea61c5",
+    "content-hash": "e817ad3698fe46c2eb3e5c4383c2301e",
     "packages": [
         {
             "name": "anthropic-ai/sdk",
@@ -8571,12 +8571,12 @@
             "version": "v0.6.3",
             "source": {
                 "type": "git",
-                "url": "https://github.com/laravel/cloud-cli.git",
+                "url": "https://github.com/laravel/cloud-cli-php.git",
                 "reference": "74b68a0b315038e160a34df7ced073f15fb06b40"
             },
             "dist": {
                 "type": "zip",
-                "url": "https://api.github.com/repos/laravel/cloud-cli/zipball/74b68a0b315038e160a34df7ced073f15fb06b40",
+                "url": "https://api.github.com/repos/laravel/cloud-cli-php/zipball/74b68a0b315038e160a34df7ced073f15fb06b40",
                 "reference": "74b68a0b315038e160a34df7ced073f15fb06b40",
                 "shasum": ""
             },
@@ -11035,7 +11035,7 @@
     "prefer-stable": true,
     "prefer-lowest": false,
     "platform": {
-        "php": "^8.3"
+        "php": "^8.4.1"
     },
     "platform-dev": {},
     "plugin-api-version": "2.6.0"

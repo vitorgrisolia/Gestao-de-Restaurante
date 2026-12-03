@@ -7,6 +7,7 @@
 - [Fluxo de atendimento e regras](#fluxo-de-atendimento-e-regras)
 - [Tecnologias e requisitos](#tecnologias-e-requisitos)
 - [Instalação local](#instalação-local)
+- [Preparação da implantação](#preparação-da-implantação)
 - [Chat com IA local](#chat-com-ia-local)
 - [Backup e monitoramento](#backup-e-monitoramento)
 - [Estrutura e rotas](#estrutura-e-rotas)
@@ -20,34 +21,34 @@ Os módulos abaixo estão implementados no repositório. Emissão fiscal, funcio
 
 ### Funcionalidades
 
-| Área | Disponível |
-| --- | --- |
-| Visão geral | Resumos, indicadores, alertas de produção e reposição, filtros por área e atualização a cada 30 segundos, com pausa e atualização manual. |
-| Interface | Temas claro/escuro, menu por papel, busca de telas com `Ctrl + K` ou `Cmd + K`, layout responsivo e login em português. |
-| Salão | Setores, mesas, capacidade, estados, abertura de comanda com quantidade de pessoas, busca e filtros por setor/situação. Atualização a cada 15 segundos, com pausa. |
-| Cardápio | Cadastro, edição e exclusão protegida de categorias e produtos pelo proprietário; preço, descrição, imagem, disponibilidade, ordem e setor de produção. Busca de produtos e categorias. |
-| Pedidos | Seleção por categoria, busca, quantidades, observações, valores históricos, edição/remoção em rascunho, envio à produção e cancelamento com motivo, responsável e horário. |
-| Modalidades de venda | Preço por unidade, pessoa ou peso digitado pelo funcionário. Excesso de carne opcional, com escolha de cobrança e valor informado. |
-| Produção | Cozinha/bar, etapas recebido/em preparo/pronto/entregue, responsáveis, horários, atrasos e controle de impressão/reimpressão. |
-| Conta | Subtotal, serviço, couvert, desconto, acréscimo, divisão por pessoa/item/valor, pagamentos parciais, múltiplas formas, saldo e troco em dinheiro. |
-| Caixa | Abertura, fechamento com saldo de dinheiro e resumo por forma de pagamento, recebimentos e estornos auditados. |
-| Estoque | Ingredientes, unidades, ficha técnica, entradas, perdas, ajustes, custo médio, baixa na produção, inventários, relatório CSV com datas e busca de ingredientes. |
-| Equipe | Cadastro/listagem pelo proprietário e busca por nome, e-mail ou papel. Atualização do próprio perfil e proteção da exclusão de contas com histórico. |
-| Infraestrutura | Backup/restauração locais de SQLite com checksum, validação de integridade na criação, retenção, agendamento e monitoramento. |
-| Assistente | Chat em painel dentro do sistema, exclusivo do proprietário, com IA local via Ollama e processamento em segundo plano. |
+| Área                 | Disponível                                                                                                                                                                              |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Visão geral          | Resumos, indicadores, alertas de produção e reposição, filtros por área e atualização a cada 30 segundos, com pausa e atualização manual.                                               |
+| Interface            | Temas claro/escuro, menu por papel, busca de telas com `Ctrl + K` ou `Cmd + K`, layout responsivo e login em português.                                                                 |
+| Salão                | Setores, mesas, capacidade, estados, abertura de comanda com quantidade de pessoas, busca e filtros por setor/situação. Atualização a cada 15 segundos, com pausa.                      |
+| Cardápio             | Cadastro, edição e exclusão protegida de categorias e produtos pelo proprietário; preço, descrição, imagem, disponibilidade, ordem e setor de produção. Busca de produtos e categorias. |
+| Pedidos              | Seleção por categoria, busca, quantidades, observações, valores históricos, edição/remoção em rascunho, envio à produção e cancelamento com motivo, responsável e horário.              |
+| Modalidades de venda | Preço por unidade, pessoa ou peso digitado pelo funcionário. Excesso de carne opcional, com escolha de cobrança e valor informado.                                                      |
+| Produção             | Cozinha/bar, etapas recebido/em preparo/pronto/entregue, responsáveis, horários, atrasos e controle de impressão/reimpressão.                                                           |
+| Conta                | Subtotal, serviço, couvert, desconto, acréscimo, divisão por pessoa/item/valor, pagamentos parciais, múltiplas formas, saldo e troco em dinheiro.                                       |
+| Caixa                | Abertura, fechamento com saldo de dinheiro e resumo por forma de pagamento, recebimentos e estornos auditados.                                                                          |
+| Estoque              | Ingredientes, unidades, ficha técnica, entradas, perdas, ajustes, custo médio, baixa na produção, inventários, relatório CSV com datas e busca de ingredientes.                         |
+| Equipe               | Cadastro/listagem pelo proprietário e busca por nome, e-mail ou papel. Atualização do próprio perfil e proteção da exclusão de contas com histórico.                                    |
+| Infraestrutura       | Backup/restauração locais de SQLite com checksum, validação de integridade na criação, retenção, agendamento e monitoramento.                                                           |
+| Assistente           | Chat em painel dentro do sistema, exclusivo do proprietário, com IA local via Ollama e processamento em segundo plano.                                                                  |
 
 O endereço inicial redireciona para a visão geral. Quem não estiver autenticado passa pelo login.
 
 ### Acessos
 
-| Papel | Permissões principais |
-| --- | --- |
+| Papel        | Permissões principais                                                                                |
+| ------------ | ---------------------------------------------------------------------------------------------------- |
 | Proprietário | Cadastros administrativos, salão, pedidos, produção, caixa, estoque, monitoramento e chat de gestão. |
-| Gerente | Gestão do salão e operação de pedidos, produção, pagamentos, caixa e estoque. |
-| Caixa | Abertura de comandas, pedidos, recebimentos e operação do caixa. |
-| Atendente | Abertura de comandas e registro de pedidos. |
-| Cozinha | Painel de produção e atualização das etapas dos itens. |
-| Estoque | Operação de estoque, inventários e relatório. |
+| Gerente      | Gestão do salão e operação de pedidos, produção, pagamentos, caixa e estoque.                        |
+| Caixa        | Abertura de comandas, pedidos, recebimentos e operação do caixa.                                     |
+| Atendente    | Abertura de comandas e registro de pedidos.                                                          |
+| Cozinha      | Painel de produção e atualização das etapas dos itens.                                               |
+| Estoque      | Operação de estoque, inventários e relatório.                                                        |
 
 O CRUD administrativo de cardápio, setores de produção, ingredientes e unidades é exclusivo do proprietário, assim como o cadastro de usuários. As autorizações são verificadas no servidor, inclusive no acesso direto às rotas. Consulte `app/PapelUsuario.php`, Form Requests, controllers e policies para as regras de cada ação.
 
@@ -74,7 +75,7 @@ Regras que afetam a operação:
 
 ### Tecnologias e requisitos
 
-- PHP **8.4.1 ou superior** para as dependências instaladas; desenvolvimento validado com PHP 8.5. O requisito `^8.3` do `composer.json` sozinho não garante compatibilidade com o conjunto instalado.
+- PHP **8.4.1 ou superior**, conforme `composer.json` e as dependências instaladas. O desenvolvimento e a automação de testes usam PHP 8.5.
 - Composer 2; Node.js 22 e npm para as ferramentas do frontend.
 - Laravel 13, Fortify, Wayfinder, Inertia Laravel/React 3, React 19, TypeScript e Tailwind CSS 4.
 - Radix UI, Lucide, Vite Plus/Vite 8, PHPUnit 12, Vitest, Pint e PHPStan/Larastan.
@@ -118,9 +119,33 @@ composer run dev
 
 O seeder cria um proprietário e dados demonstrativos de salão, cardápio, cozinha e bar. As definições estão em `database/seeders/`. Não o execute sobre dados de cliente: ele atualiza registros existentes e redefine a senha da conta demonstrativa. Seu uso em produção é bloqueado.
 
-O endereço e a porta aparecem no terminal ao iniciar o servidor. A primeira conta real de proprietário precisa ser provisionada de forma controlada na implantação; não há assistente de instalação nem cadastro público para isso.
+O endereço e a porta aparecem no terminal ao iniciar o servidor. A primeira conta real de proprietário pode ser criada pelo comando descrito abaixo; o cadastro público continua desativado.
 
 Docker Desktop pode ser usado como alternativa. O repositório não fornece uma stack Docker de produção pronta. A imagem PHP escolhida precisa atender aos requisitos acima. Não compartilhe o mesmo `node_modules` entre instalações Windows e Linux: bindings nativos do Vite Plus dependem da plataforma.
+
+### Preparação da implantação
+
+O servidor deve servir somente o diretório `public/`, com HTTPS e um domínio definido. `artisan serve` é destinado ao desenvolvimento. Configure `APP_ENV=production`, `APP_DEBUG=false`, o endereço oficial em `APP_URL` e cookies de sessão seguros. O controle de hosts usa o domínio de `APP_URL`; endereços diferentes serão recusados em produção.
+
+Depois de configurar a conexão e executar as migrations, crie o primeiro proprietário no terminal do servidor:
+
+```powershell
+php artisan usuario:criar-proprietario
+```
+
+Esse comando é interativo: pede nome, e-mail, senha oculta e confirmação. Exige pelo menos 12 caracteres e mantém as regras de senha da aplicação. Não aceita senha como argumento, não carrega dados de demonstração e recusa execução se já existir um proprietário. Novos funcionários e proprietários passam a ser cadastrados pela interface administrativa.
+
+Antes de liberar acesso ao restaurante, valide no servidor:
+
+- envio e recebimento real dos e-mails de recuperação;
+- caixa, pedidos, produção, pagamento, cancelamento e estorno com a equipe;
+- backup fora da máquina e restauração em ambiente separado;
+- execução contínua do agendador e, se o chat estiver habilitado, do worker e do Ollama;
+- acesso pelo domínio autorizado e recusa de domínios desconhecidos.
+
+O Ollama é opcional para a operação de mesas, pedidos, produção, caixa e estoque. Sem ele, somente o chat de gestão fica indisponível.
+
+Esses passos não substituem a emissão fiscal, a operação offline e a homologação física descritas nas pendências abaixo. Sem sincronização offline, o restaurante depende da conexão com o servidor instalado em outra loja.
 
 ### Chat com IA local
 
@@ -212,7 +237,7 @@ Se houver erro de escrita em views ou logs nos testes, confira as permissões de
 - Uma empresa e uma unidade; sem delivery, marketplaces, reservas ou multiunidade implementados.
 - Sem interface de administração completa do ciclo de vida dos usuários.
 - A infraestrutura de produção depende de provisionamento, HTTPS, segredos, e-mail, serviços de fila/agendador, backup externo à máquina e restauração testada. `artisan serve` é para desenvolvimento.
-- O workflow de CI ainda declara PHP 8.3, abaixo do requisito das dependências instaladas. Precisa ser alinhado antes de confiar nessa execução.
+- A automação de testes foi alinhada para PHP 8.5; o resultado local não substitui a execução no servidor escolhido.
 
 ### Licença
 
